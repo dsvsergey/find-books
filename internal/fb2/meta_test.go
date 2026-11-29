@@ -4,9 +4,11 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -137,7 +139,7 @@ func TestParseCoverBad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.CoverErr == nil || b.Cover != nil {
+	if b.CoverErr == nil || errors.Is(b.CoverErr, errCoverTooBig) || b.Cover != nil {
 		t.Errorf("bad base64: Cover %v err %v", b.Cover, b.CoverErr)
 	}
 	if b.Title != "T" || len(b.Sections) != 1 || b.Sections[0].Title != "Один" {
@@ -150,7 +152,7 @@ func TestParseCoverBad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.CoverErr == nil || b.Cover != nil {
+	if !errors.Is(b.CoverErr, errCoverTooBig) || b.Cover != nil {
 		t.Errorf("oversize: len %d err %v", len(b.Cover), b.CoverErr)
 	}
 	if len(b.Sections) != 1 {
@@ -169,5 +171,53 @@ func TestParseKeepsNoCover(t *testing.T) {
 		if b.Cover != nil || b.CoverErr != nil {
 			t.Errorf("%s: cover kept", name)
 		}
+	}
+}
+
+func totalAlloc(t *testing.T, fn func(string) (*Book, error), path string) (*Book, uint64) {
+	t.Helper()
+	var m0, m1 runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&m0)
+	b, err := fn(path)
+	runtime.ReadMemStats(&m1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b, m1.TotalAlloc - m0.TotalAlloc
+}
+
+// A cover binary far over the limit must stop accumulating at the limit
+// instead of being copied whole first.
+func TestParseCoverHugeStopsAccumulating(t *testing.T) {
+	if testing.Short() {
+		t.Skip("writes a 40 MB file")
+	}
+	const size = 40 << 20
+	head := bookWithCover(`l:href="#c.jpg"`, "")
+	head = strings.TrimSuffix(head, "</FictionBook>") + `<binary id="c.jpg">`
+	p := filepath.Join(t.TempDir(), "huge.fb2")
+	f, err := os.Create(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chunk := strings.Repeat("A", 1<<20)
+	f.WriteString(head)
+	for n := 0; n < size; n += len(chunk) {
+		f.WriteString(chunk)
+	}
+	f.WriteString("</binary></FictionBook>")
+	f.Close()
+
+	_, plain := totalAlloc(t, ParseFile, p)
+	b, withCover := totalAlloc(t, ParseFileWithCover, p)
+	if !errors.Is(b.CoverErr, errCoverTooBig) || b.Cover != nil {
+		t.Fatalf("Cover %d err %v", len(b.Cover), b.CoverErr)
+	}
+	if len(b.Sections) != 1 {
+		t.Errorf("sections lost")
+	}
+	if extra := int64(withCover) - int64(plain); extra > 100<<20 {
+		t.Errorf("cover parsing allocated %d MB more than ParseFile", extra>>20)
 	}
 }

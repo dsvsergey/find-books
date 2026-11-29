@@ -11,7 +11,7 @@ import (
 const maxCoverBytes = 20 << 20
 
 // maxCoverBase64 is the most base64 characters (whitespace excluded) a cover
-// binary may hold before it is dropped without being buffered further.
+// binary may hold; the buffer never grows past it, the rest is discarded.
 const maxCoverBase64 = maxCoverBytes/3*4 + 8
 
 var errCoverTooBig = errors.New("fb2: cover image too large")
@@ -147,12 +147,22 @@ func (p *parser) binary(t xml.StartElement) error {
 				continue
 			}
 			for i := 0; i < len(c); i++ {
-				if ch := c[i]; ch != ' ' && ch != '\n' && ch != '\r' && ch != '\t' {
-					b = append(b, ch)
+				ch := c[i]
+				if ch == ' ' || ch == '\n' || ch == '\r' || ch == '\t' {
+					continue
 				}
-			}
-			if len(b) > maxCoverBase64 {
-				tooBig, b = true, nil
+				if len(b) >= maxCoverBase64 {
+					tooBig, b = true, nil
+					break
+				}
+				if len(b) == cap(b) {
+					// Double (append grows large slices by 1.25x, which
+					// allocates several times the limit in total).
+					nb := make([]byte, len(b), min(max(2*cap(b), 4096), maxCoverBase64))
+					copy(nb, b)
+					b = nb
+				}
+				b = append(b, ch)
 			}
 		}
 	}
