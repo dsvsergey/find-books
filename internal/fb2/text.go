@@ -28,10 +28,10 @@ type Block struct {
 
 // ParseText is Parse that also keeps the text of every main-body section
 // in Section.Blocks (the section's own content, not its subsections').
-func ParseText(r io.Reader) (*Book, error) { return parse(r, true) }
+func ParseText(r io.Reader) (*Book, error) { return parse(r, options{text: true}) }
 
 // ParseTextFile is ParseFile that also keeps section text.
-func ParseTextFile(path string) (*Book, error) { return parseFile(path, true) }
+func ParseTextFile(path string) (*Book, error) { return parseFile(path, options{text: true}) }
 
 // blockKind returns the kind of block that element name opens; ctx holds
 // the open elements between the innermost section and name, innermost last.

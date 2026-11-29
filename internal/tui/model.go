@@ -14,6 +14,7 @@ import (
 	"findbooks/internal/index"
 	"findbooks/internal/library"
 	"findbooks/internal/preview"
+	"findbooks/internal/rank"
 	"findbooks/internal/scan"
 )
 
@@ -165,7 +166,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.err = msg.err
-		m.hits = rank(m.input.Value(), msg.hits)
+		m.hits = rank.Hits(m.input.Value(), msg.hits)
 		m.cursor = 0
 		m.searched = true
 		m.online = msg.online

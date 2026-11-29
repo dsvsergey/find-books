@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -14,9 +13,9 @@ import (
 	"time"
 
 	"findbooks/internal/extract"
-	"findbooks/internal/fb2"
 	"findbooks/internal/i18n"
 	"findbooks/internal/index"
+	"findbooks/internal/sidecar"
 )
 
 type Progress struct{ Done, Total int }
@@ -31,7 +30,19 @@ type Report struct {
 	Errors                             []FileError
 }
 
-const batchSize = 200
+// ProblemFiles returns the number of files in Errors; one file may have
+// several errors.
+func (r Report) ProblemFiles() int {
+	files := map[string]bool{}
+	for _, e := range r.Errors {
+		files[e.RelPath] = true
+	}
+	return len(files)
+}
+
+// batchSize is the number of books written at once; a variable so tests can
+// shrink it.
+var batchSize = 200
 
 var formats = map[string]string{
 	".fb2": "fb2", ".pdf": "pdf", ".djvu": "djvu", ".djv": "djvu", ".doc": "doc",
@@ -65,18 +76,22 @@ type job struct {
 	rel, abs, format string
 	size, mtime      int64
 	existed          bool
+	side             sidecar.Ref
 }
 
 type result struct {
 	rec     index.BookRecord
 	existed bool
-	err     error
+	errs    []error
 }
 
 // Run brings the index of one library in line with the folder at root:
-// new and changed files (by size and mtime) are parsed in parallel and
-// written in batches, vanished files are deleted. Unreadable files are
-// indexed by file name and listed in Report.Errors.
+// new and changed files (by size, mtime and Calibre sidecar) are parsed in
+// parallel and written in batches, vanished files are deleted. Unreadable
+// files are indexed by sidecar or file name and listed in Report.Errors, as
+// are bad covers and sidecars. When root becomes unavailable during the scan,
+// what is not written yet is dropped and Run fails, so that the next scan
+// does it again.
 func Run(ctx context.Context, st *index.Store, libraryID int64, root string, onProgress func(Progress)) (Report, error) {
 	var rep Report
 	stored, err := st.Files(libraryID)
@@ -87,16 +102,17 @@ func Run(ctx context.Context, st *index.Store, libraryID int64, root string, onP
 	if err != nil {
 		return rep, err
 	}
-	// Indexed with another works heuristic: re-parse everything.
+	// Indexed by another version of the extraction: re-parse everything.
 	force := ver != extract.Version
+	start := rootID(root)
 	jobs, seen, failed, err := collect(ctx, root, stored, force, &rep)
 	if err != nil {
 		return rep, err
 	}
 	// A root that vanished mid-walk (disk ejected) would make every book look
 	// deleted; refuse to touch the index instead.
-	if err := statRoot(root); err != nil {
-		return rep, fmt.Errorf("%s: %w", i18n.T(i18n.KeyLibraryFolderUnavailable), err)
+	if err := checkRoot(root, start); err != nil {
+		return rep, err
 	}
 	del := deletions(stored, seen, failed)
 	rep.Removed = len(del)
@@ -106,7 +122,13 @@ func Run(ctx context.Context, st *index.Store, libraryID int64, root string, onP
 	results := parseAll(ctx, jobs)
 
 	batch := make([]index.BookRecord, 0, batchSize)
+	// Books read after the root vanished look broken, so the root is checked
+	// after reading a batch and before writing it - also when there is nothing
+	// to write, because success marks the library as scanned.
 	flush := func() error {
+		if err := checkRoot(root, start); err != nil {
+			return err
+		}
 		if len(batch) == 0 && len(del) == 0 {
 			return nil
 		}
@@ -117,8 +139,8 @@ func Run(ctx context.Context, st *index.Store, libraryID int64, root string, onP
 	done := 0
 	for r := range results {
 		done++
-		if r.err != nil {
-			rep.Errors = append(rep.Errors, FileError{RelPath: r.rec.RelPath, Err: r.err})
+		for _, err := range r.errs {
+			rep.Errors = append(rep.Errors, FileError{RelPath: r.rec.RelPath, Err: err})
 		}
 		if r.existed {
 			rep.Updated++
@@ -158,6 +180,32 @@ func defaultStatRoot(root string) error {
 	return err
 }
 
+// rootID returns the identity of the root folder, nil if it cannot be read.
+func rootID(root string) os.FileInfo {
+	fi, err := os.Stat(root)
+	if err != nil {
+		return nil // the walk reports it
+	}
+	os.SameFile(fi, fi) // makes Windows read the file ID now, not on first use
+	return fi
+}
+
+// checkRoot fails unless root is still the folder start was taken from: an
+// ejected disk may leave an empty mount point behind.
+func checkRoot(root string, start os.FileInfo) error {
+	err := statRoot(root)
+	if err == nil {
+		var now os.FileInfo
+		if now, err = os.Stat(root); err == nil && !os.SameFile(start, now) {
+			err = &fs.PathError{Op: "stat", Path: root, Err: fs.ErrNotExist}
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", i18n.T(i18n.KeyLibraryFolderUnavailable), err)
+	}
+	return nil
+}
+
 // deletions returns the IDs of stored books that were not seen in the walk,
 // except those under a directory that could not be read (failed prefixes):
 // their files may well still exist.
@@ -183,10 +231,13 @@ func underAny(rel string, prefixes []string) bool {
 
 // collect walks root and returns the files to parse, the set of book paths
 // seen, and the rel paths of directories that could not be read. With force,
-// every book is parsed regardless of its stored size and mtime.
+// every book is parsed regardless of its stored stamp. Which files changed is
+// decided after the walk: a sidecar belongs to a book only if the names of
+// all books in the folder allow it.
 func collect(ctx context.Context, root string, stored map[string]index.FileStamp, force bool, rep *Report) ([]job, map[string]bool, []string, error) {
-	var jobs []job
+	var found []job
 	var failed []string
+	stems := map[string][]string{} // by absolute folder
 	seen := map[string]bool{}
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -217,6 +268,8 @@ func collect(ctx context.Context, root string, stored map[string]index.FileStamp
 		if !ok {
 			return nil
 		}
+		dir := filepath.Dir(p)
+		stems[dir] = append(stems[dir], Stem(d.Name()))
 		info, err := d.Info()
 		if err != nil {
 			rep.Errors = append(rep.Errors, FileError{RelPath: relPath(root, p), Err: err})
@@ -224,16 +277,34 @@ func collect(ctx context.Context, root string, stored map[string]index.FileStamp
 		}
 		rel := relPath(root, p)
 		seen[rel] = true
-		old, existed := stored[rel]
-		size, mtime := info.Size(), info.ModTime().Unix()
-		if !force && existed && old.Size == size && old.MTime == mtime {
-			rep.Unchanged++
-			return nil
-		}
-		jobs = append(jobs, job{rel: rel, abs: p, format: format, size: size, mtime: mtime, existed: existed})
+		found = append(found, job{rel: rel, abs: p, format: format, size: info.Size(), mtime: info.ModTime().Unix()})
 		return nil
 	})
-	return jobs, seen, failed, err
+	if err != nil {
+		return nil, seen, failed, err
+	}
+	var jobs []job
+	sides := make(map[string]sidecar.Ref, len(stems))
+	for _, j := range found {
+		if err := ctx.Err(); err != nil {
+			return nil, seen, failed, err
+		}
+		dir := filepath.Dir(j.abs)
+		side, ok := sides[dir]
+		if !ok {
+			side = sidecar.Find(dir, stems[dir])
+			sides[dir] = side
+		}
+		j.side = side
+		old, existed := stored[j.rel]
+		j.existed = existed
+		if !force && existed && old.Size == j.size && old.MTime == j.mtime && old.Sidecar == side.Stamp {
+			rep.Unchanged++
+			continue
+		}
+		jobs = append(jobs, j)
+	}
+	return jobs, seen, failed, nil
 }
 
 // isSystemDir reports Windows system folders found on NTFS/exFAT disks.
@@ -267,7 +338,7 @@ func parseAll(ctx context.Context, jobs []job) <-chan result {
 		wg.Go(func() {
 			for j := range jobCh {
 				select {
-				case results <- parse(j):
+				case results <- process(j):
 				case <-ctx.Done():
 					return
 				}
@@ -281,44 +352,7 @@ func parseAll(ctx context.Context, jobs []job) <-chan result {
 	return results
 }
 
-// failedSize is stored as the size of a book whose parse failed, so the
-// next scan sees a size mismatch and retries it (e.g. after a transient
-// read error or permission problem).
-const failedSize = -1
-
-func parse(j job) (r result) {
-	title := Stem(path.Base(j.rel))
-	fallback := index.BookRecord{
-		RelPath: j.rel, Format: j.format, Size: j.size, MTime: j.mtime, Title: title,
-		Works: []index.WorkRecord{{Title: title, TreePath: title}},
-	}
-	r = result{rec: fallback, existed: j.existed}
-	if j.format != "fb2" {
-		return r
-	}
-	failed := fallback
-	failed.Size = failedSize
-	defer func() {
-		if p := recover(); p != nil {
-			r = result{rec: failed, existed: j.existed, err: fmt.Errorf("parser panic: %v", p)}
-		}
-	}()
-	b, err := fb2.ParseFile(j.abs)
-	if err != nil {
-		r.rec, r.err = failed, err
-		return r
-	}
-	if b.Title == "" {
-		b.Title = title
-	}
-	works, isCollection := extract.Works(b)
-	rec := index.BookRecord{
-		RelPath: j.rel, Format: j.format, Size: j.size, MTime: j.mtime,
-		Title: b.Title, Authors: b.AuthorNames(), Year: b.Year, IsCollection: isCollection,
-	}
-	for _, w := range works {
-		rec.Works = append(rec.Works, index.WorkRecord{Title: w.Title, Author: w.Author, TreePath: w.TreePath})
-	}
-	r.rec = rec
-	return r
+func process(j job) result {
+	rec, errs := buildRecord(j)
+	return result{rec: rec, existed: j.existed, errs: errs}
 }

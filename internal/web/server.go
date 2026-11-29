@@ -1,0 +1,90 @@
+// Package web serves the library as a page for the browser of this computer.
+package web
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"net"
+	"net/http"
+	"strconv"
+	"time"
+
+	"findbooks/internal/index"
+)
+
+// Deps is what the page needs from the rest of the program.
+type Deps struct {
+	Store        *index.Store
+	Root         func(volumeID, rootRel string) (string, bool)
+	Open, Reveal func(path string) error
+}
+
+type Server struct {
+	d          Deps
+	key        string // in the printed address, once
+	cookie     string
+	cookieName string
+	hosts      [2]string
+	ln         net.Listener
+}
+
+// stopTimeout bounds how long Serve waits for requests in progress.
+const stopTimeout = 2 * time.Second
+
+func New(d Deps) (*Server, error) {
+	return &Server{d: d, key: secret(), cookie: secret()}, nil
+}
+
+// Listen opens the port (0 picks a free one) on the loopback interface and
+// returns the address to open, which contains the key.
+func (s *Server) Listen(port int) (string, error) {
+	ln, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	if err != nil {
+		return "", err
+	}
+	s.ln = ln
+	p := strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
+	s.hosts = [2]string{"127.0.0.1:" + p, "localhost:" + p}
+	s.cookieName = "findbooks_" + p
+	return "http://" + s.hosts[0] + "/?key=" + s.key, nil
+}
+
+// Serve answers requests until ctx is done.
+func (s *Server) Serve(ctx context.Context) error {
+	srv := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
+	failed := make(chan error, 1)
+	go func() { failed <- srv.Serve(s.ln) }()
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	stop, cancel := context.WithTimeout(context.Background(), stopTimeout)
+	defer cancel()
+	if err := srv.Shutdown(stop); errors.Is(err, context.DeadlineExceeded) {
+		srv.Close()
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *Server) handler() http.Handler {
+	mux := http.NewServeMux()
+	static, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		panic(err) // the directory is embedded
+	}
+	mux.Handle("GET /", noStore(http.FileServerFS(static)))
+	s.routes(mux)
+	return s.protect(mux)
+}
+
+// noStore keeps a page of an older findbooks out of the browser's cache.
+func noStore(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		h.ServeHTTP(w, r)
+	})
+}

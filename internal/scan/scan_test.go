@@ -355,3 +355,13 @@ func TestRunSkipsWindowsSystemFolders(t *testing.T) {
 		}
 	}
 }
+
+func TestReportProblemFiles(t *testing.T) {
+	rep := Report{Errors: []FileError{{RelPath: "a"}, {RelPath: "b"}, {RelPath: "a"}}}
+	if n := rep.ProblemFiles(); n != 2 {
+		t.Errorf("ProblemFiles = %d, want 2", n)
+	}
+	if n := (Report{}).ProblemFiles(); n != 0 {
+		t.Errorf("empty report: ProblemFiles = %d", n)
+	}
+}

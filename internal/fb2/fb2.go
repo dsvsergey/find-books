@@ -45,6 +45,19 @@ type Book struct {
 	Authors  []Author
 	Year     string
 	Sections []*Section
+
+	// From title-info only. Annotation has its paragraphs joined by a blank
+	// line; Series and SeriesNum come from the first <sequence>.
+	Annotation string
+	Series     string
+	SeriesNum  string
+	Lang       string
+	Genres     []string
+
+	// Cover and CoverErr are set only by ParseFileWithCover. A book without
+	// a cover leaves both zero.
+	Cover    []byte
+	CoverErr error
 }
 
 // AuthorNames joins the authors' names with ", ".
@@ -62,15 +75,15 @@ var yearRe = regexp.MustCompile(`\b(1[5-9]\d\d|20\d\d)\b`)
 
 // Parse reads one FB2 document. Bodies with a name attribute (notes,
 // comments) and <binary> payloads are skipped.
-func Parse(r io.Reader) (*Book, error) { return parse(r, false) }
+func Parse(r io.Reader) (*Book, error) { return parse(r, options{}) }
 
-func parse(r io.Reader, withText bool) (*Book, error) {
+func parse(r io.Reader, opts options) (*Book, error) {
 	d := xml.NewDecoder(r)
 	d.Strict = false
 	d.AutoClose = xml.HTMLAutoClose
 	d.Entity = xml.HTMLEntity
 	d.CharsetReader = charsetReader
-	p := &parser{d: d, withText: withText}
+	p := &parser{d: d, opts: opts}
 	for {
 		tok, err := d.Token()
 		if err == io.EOF {
@@ -127,7 +140,16 @@ type parser struct {
 	seenMain  bool
 	seenRoot  bool
 
-	withText bool             // keep section text in Section.Blocks
+	opts options
+
+	ann       *annotation // title-info annotation being read
+	annDepth  int         // len(path) outside the annotation element
+	annDone   bool
+	genre     string
+	lang      string
+	coverID   string
+	coverDone bool
+
 	blk      *strings.Builder // text of the block being read
 	blkKind  BlockKind
 	blkDepth int // len(path) outside the block's element
@@ -160,7 +182,7 @@ func (p *parser) start(t xml.StartElement) error {
 	case name == "FictionBook":
 		p.seenRoot = true
 	case name == "binary":
-		return p.d.Skip()
+		return p.binary(t)
 	case name == "body":
 		if !p.seenMain && attr(t, "name") == "" {
 			p.inMain, p.seenMain = true, true
@@ -181,7 +203,8 @@ func (p *parser) start(t xml.StartElement) error {
 	case name == "date" && p.parent() == "title-info":
 		p.date += attr(t, "value") + " "
 	}
-	if p.withText && p.inMain && len(p.open) > 0 && p.blk == nil {
+	p.startMeta(t)
+	if p.opts.text && p.inMain && len(p.open) > 0 && p.blk == nil {
 		p.startBlock(name)
 	}
 	if p.title != nil && (name == "p" || name == "empty-line") {
@@ -195,9 +218,11 @@ func (p *parser) end(name string) {
 	if len(p.path) > 0 {
 		p.path = p.path[:len(p.path)-1]
 	}
-	if p.withText {
+	if p.opts.text {
 		p.endBlock(name)
 	}
+	p.endMeta(name)
+	p.endTitleInfoChild(name)
 	switch {
 	case name == "title" && p.title != nil:
 		p.titleFor.Title = collapse(p.title.String())
@@ -217,6 +242,7 @@ func (p *parser) end(name string) {
 }
 
 func (p *parser) text(s string) {
+	p.textMeta(s)
 	if p.blk != nil {
 		p.blk.WriteString(s)
 	}

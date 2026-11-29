@@ -290,7 +290,7 @@ func TestUpdateReportsCounts(t *testing.T) {
 	fb := &fakeLibs{libs: []index.Library{fantastika}, total: 23251}
 	fb.rescanFn = func(_ context.Context, _ index.Library, on func(scan.Progress)) (scan.Report, error) {
 		on(scan.Progress{Done: 1, Total: 1})
-		return scan.Report{Updated: 1, Unchanged: 5546, Errors: []scan.FileError{{RelPath: "x.fb2"}}}, nil
+		return scan.Report{Updated: 1, Unchanged: 5546, Errors: []scan.FileError{{RelPath: "x.fb2"}, {RelPath: "x.fb2"}}}, nil
 	}
 	m := libModel(fb, 23251, "", nil)
 	m, cmd := press(m, "ctrl+l")

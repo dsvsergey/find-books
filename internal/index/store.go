@@ -30,7 +30,7 @@ type Library struct {
 
 // Open opens (creating if needed) the index at path.
 func Open(path string) (*Store, error) {
-	dsn := path + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
+	dsn := path + "?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
@@ -41,34 +41,6 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	return &Store{db: db}, nil
-}
-
-// schemaVersion is stored in PRAGMA user_version. There are no migrations:
-// an index of another version has to be deleted and rebuilt.
-const schemaVersion = 1
-
-func initSchema(db *sql.DB, path string) error {
-	var v int
-	if err := db.QueryRow(`PRAGMA user_version`).Scan(&v); err != nil {
-		return fmt.Errorf("index %s: %w", path, err)
-	}
-	if v == 0 {
-		// user_version 0 is a fresh file — unless it already has tables,
-		// i.e. it was made by a findbooks that did not set the version.
-		var n int
-		if err := db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE name = 'libraries'`).Scan(&n); err != nil {
-			return fmt.Errorf("index %s: %w", path, err)
-		}
-		if n > 0 {
-			return versionError(v, path)
-		}
-	} else if v != schemaVersion {
-		return versionError(v, path)
-	}
-	if _, err := db.Exec(schema + fmt.Sprintf("PRAGMA user_version = %d;", schemaVersion)); err != nil {
-		return fmt.Errorf("index %s: %w", path, err)
-	}
-	return nil
 }
 
 func versionError(v int, path string) error {

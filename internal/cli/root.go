@@ -112,7 +112,7 @@ func NewRootCmd() *cobra.Command {
 		i18n.Set(l)
 		return nil
 	}
-	root.AddCommand(newAddCmd(a), newUpdateCmd(a), newListCmd(a), newRemoveCmd(a), newSearchCmd(a), newConfigCmd())
+	root.AddCommand(newAddCmd(a), newUpdateCmd(a), newListCmd(a), newRemoveCmd(a), newSearchCmd(a), newWebCmd(a), newConfigCmd())
 	return root
 }
 

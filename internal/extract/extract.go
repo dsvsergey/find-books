@@ -11,9 +11,10 @@ import (
 	"findbooks/internal/textnorm"
 )
 
-// Version identifies the heuristic below. Bump it whenever Works changes its
-// output, so the scanner re-parses every file of already indexed libraries.
-const Version = 2
+// Version identifies the heuristic below and the data the scanner takes from
+// a book. Bump it whenever either changes, so the scanner re-parses every
+// file of already indexed libraries.
+const Version = 3
 
 // Work is one work found in a book. Section is the section it came from;
 // nil when the work is the whole book (not a collection).

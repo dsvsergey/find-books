@@ -97,3 +97,36 @@ func TestMatchExpr(t *testing.T) {
 		}
 	}
 }
+
+// The metadata title may say nothing, so a book is also found by its file
+// name - except for FB2.
+func TestSearchByFileName(t *testing.T) {
+	st := newStore(t)
+	lib := addLib(t, st, "A")
+	book := func(rel, format, title string) BookRecord {
+		return BookRecord{RelPath: rel, Format: format, Title: title, Works: []WorkRecord{{Title: title, TreePath: title}}}
+	}
+	if err := st.WriteBatch(lib.ID, []BookRecord{
+		book("Лем - Солярис.epub", "epub", "Unknown"),
+		book("Папка.v2/Непереможний.том 1.mobi", "mobi", "Invincible"),
+		book("Футурологічний.fb2", "fb2", "Конгрес"),
+		book("Едем.fb2.zip", "fb2", "Eden"),
+		book("Фіаско.pdf", "pdf", "«ФІАСКО!»"),
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]string{
+		"солярис": "Unknown", "лем unknown": "Unknown",
+		"непереможний том": "Invincible", "папка v2": "Invincible",
+		"футурологічний": "", "едем": "", "конгрес": "Конгрес", "fb2": "", "mobi": "", "epub": "",
+	} {
+		hits := mustHits(t, st, Query{Text: q}, min(len(want), 1))
+		if want != "" && hits[0].Title != want {
+			t.Errorf("%q: %+v", q, hits)
+		}
+	}
+	var text string
+	if err := st.db.QueryRow(`SELECT book_title FROM works_fts WHERE title = 'фіаско'`).Scan(&text); err != nil || text != "фіаско" {
+		t.Errorf("a name equal to the title is indexed once: %q, %v", text, err)
+	}
+}
