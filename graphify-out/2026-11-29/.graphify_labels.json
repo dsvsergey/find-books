@@ -72,5 +72,22 @@
   "70": "renderBlocks",
   "71": "Final fix wave report",
   "72": "Final fix wave — feat/book-metadata, base 22c2f75",
-  "73": ".renderLibraries"
+  "73": ".renderLibraries",
+  "74": "findbooks — бібліотека в браузері (крок 2а)",
+  "75": "lang_test.go",
+  "76": "libraries.go",
+  "77": "execute_test.go",
+  "78": "model.go",
+  "79": "resolveLang",
+  "80": "js_test.go",
+  "81": "SDD ledger — plan: docs/superpowers/plans/2026-11-29-web-library.md",
+  "82": "task-1-brief.md",
+  "83": "task-2-brief.md",
+  "84": "task-3-brief.md",
+  "85": "task-4-brief.md",
+  "86": "task-5-brief.md",
+  "87": "task-6-brief.md",
+  "88": "task-7-brief.md",
+  "89": "task-8-brief.md",
+  "90": "embed.go"
 }
