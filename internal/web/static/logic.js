@@ -45,9 +45,10 @@ export function sortEntries(entries, by, desc, lang) {
   });
 }
 
-export function filterEntries(entries, { lib, author, series }) {
+export function filterEntries(entries, { lib, author, series, only }) {
   const wanted = author === null ? null : fold(author);
   return entries.filter((e) =>
+    (!only || only.has(e.key)) &&
     (lib === null || e.lib === lib) &&
     (series === null || e.series === series) &&
     (wanted === null || (wanted === "" ? e.authors.length === 0 : e.authors.some((a) => fold(a) === wanted))));
@@ -90,6 +91,7 @@ export function parseHash(hash) {
     desc: p.get("desc") === "1",
     view: one("view", ["grid", "table"]),
     key: p.get("key") || "",
+    only: null, // just added books; not kept in the address
   };
 }
 
@@ -129,3 +131,14 @@ export function moveIndex(i, key, cols, count) {
 }
 
 export const pickFile = (entry, fileKey) => entry.files.find((f) => f.key === fileKey) || entry.files[0];
+
+export function sortDownloads(items) {
+  const rank = (d) => (d.error ? 2 : d.copy ? 1 : 0);
+  return items.toSorted((a, b) => rank(a) - rank(b));
+}
+
+export function formatSize(bytes, lang) {
+  const [kb, mb] = lang === "uk" ? ["КБ", "МБ"] : ["KB", "MB"];
+  if (bytes < 1e6) return `${Math.ceil(bytes / 1000)} ${kb}`;
+  return `${(bytes / 1e6).toLocaleString(lang, { maximumFractionDigits: 1 })} ${mb}`;
+}

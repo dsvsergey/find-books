@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authorList, filterEntries, fold, formatHash, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "../static/logic.js";
+import { authorList, filterEntries, fold, formatSize, sortDownloads, formatHash, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "../static/logic.js";
 
 let n = 0;
 const e = (o) => ({ key: "k" + n++, lib: 1, title: "", authors: [], series: "", num: "", year: "", files: [], ...o });
@@ -55,7 +55,7 @@ test("author and series lists", () => {
   assert.deepEqual(seriesList(l, "uk"), [{ name: "А", count: 1 }, { name: "Я", count: 2 }]);
 });
 
-const base = { lib: null, author: null, series: null, q: "", sort: "author", desc: false, view: "grid", key: "" };
+const base = { lib: null, author: null, series: null, q: "", sort: "author", desc: false, view: "grid", key: "", only: null };
 
 test("hash round trip", () => {
   for (const s of [
@@ -98,4 +98,27 @@ test("picks the wanted file or the first one", () => {
   const b = e({ files: [{ key: "a" }, { key: "b" }] });
   assert.equal(pickFile(b, "b").key, "b");
   assert.equal(pickFile(b, "gone").key, "a");
+});
+
+test("just added: a filter that is not kept in the address", () => {
+  const l = [e({ title: "1", key: "a" }), e({ title: "2", key: "b", lib: 2 }), e({ title: "3", key: "c" })];
+  const only = new Set(["a", "b"]);
+  const f = (o) => titles(filterEntries(l, { lib: null, author: null, series: null, only, ...o }));
+  assert.deepEqual(f({}), ["1", "2"]);
+  assert.deepEqual(f({ lib: 2 }), ["2"]);
+  assert.deepEqual(f({ only: null }), ["1", "2", "3"]);
+  assert.equal(formatHash({ ...base, only }), "");
+});
+
+test("downloads: new ones first, copies and errors after, order kept", () => {
+  const d = (id, copy, error = "") => ({ id, copy, error });
+  const l = [d("copy", {}), d("new1", null), d("bad", null, "x"), d("new2", null), d("copy2", {})];
+  assert.deepEqual(sortDownloads(l).map((x) => x.id), ["new1", "new2", "copy", "copy2", "bad"]);
+});
+
+test("sizes", () => {
+  assert.equal(formatSize(0, "uk"), "0 КБ");
+  assert.equal(formatSize(1500, "uk"), "2 КБ");
+  assert.equal(formatSize(1234567, "uk"), "1,2 МБ");
+  assert.equal(formatSize(1234567, "en"), "1.2 MB");
 });

@@ -173,6 +173,37 @@ const (
 	KeyPageEmptyIndex
 	KeyPageNothing
 	KeyPageStopped
+	KeyPageAdd
+	KeyPageRescan
+	KeyPageChooseFiles
+	KeyPageToFolder
+	KeyPageChangeFolder
+	KeyPageClose
+	KeyPageCancel
+	KeyPageDownloads
+	KeyPageDownloadsHidden
+	KeyPageDownloadsEmpty
+	KeyPageChecking
+	KeyPageSelectNew
+	KeyPageAddSelected
+	KeyPageCopyMark
+	KeyPageUploading
+	KeyPageAddingJob
+	KeyPageScanningJob
+	KeyPageJobWaiting
+	KeyPageSumAdded
+	KeyPageSumSkipped
+	KeyPageSumError
+	KeyPageSumBroken
+	KeyPageSumCopy
+	KeyPageScanDone
+	KeyPageNoFolders
+	KeyPageFileTooBig
+	KeyPageUnreachable
+	KeyPageJustAdded
+	KeyPageDropHere
+	KeyPageStaleLibrary
+	KeyPageReread
 
 	keyCount
 )
