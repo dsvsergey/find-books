@@ -27,9 +27,17 @@ const keptResults = 50
 
 type job struct {
 	id, kind string
+	once     string
 	run      jobFunc
+	discard  func()             // of a job that never runs; may be nil
 	cancel   context.CancelFunc // of the running job
 	state    jsonJob
+}
+
+func (n *job) drop() {
+	if n.discard != nil {
+		n.discard()
+	}
 }
 
 type jsonJob struct {
@@ -69,31 +77,36 @@ func newJobs() *jobs {
 	return &jobs{idle: idle}
 }
 
-// add queues a job and returns its id, "" after stop.
-func (j *jobs) add(kind string, run jobFunc) string {
+// add queues a job and returns its id, "" after stop. discard is called if
+// the job will never run.
+func (j *jobs) add(kind string, run jobFunc, discard ...func()) string {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	return j.addLocked(kind, run)
+	return j.addLocked(&job{kind: kind, run: run}, discard...)
 }
 
-// addOnce is add unless a job of the kind already waits.
-func (j *jobs) addOnce(kind string, run jobFunc) string {
+// addOnce is add unless a job added under the same name already waits.
+func (j *jobs) addOnce(kind, once string, run jobFunc) string {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	for _, q := range j.queue {
-		if q.kind == kind {
+		if q.once == once {
 			return q.id
 		}
 	}
-	return j.addLocked(kind, run)
+	return j.addLocked(&job{kind: kind, once: once, run: run})
 }
 
-func (j *jobs) addLocked(kind string, run jobFunc) string {
+func (j *jobs) addLocked(n *job, discard ...func()) string {
+	for _, d := range discard {
+		n.discard = d
+	}
 	if j.stopped {
+		n.drop()
 		return ""
 	}
-	n := &job{id: rand.Text(), kind: kind, run: run}
-	n.state = jsonJob{ID: n.id, Kind: kind}
+	n.id = rand.Text()
+	n.state = jsonJob{ID: n.id, Kind: n.kind}
 	j.queue = append(j.queue, n)
 	if j.current == nil {
 		j.idle = make(chan struct{})
@@ -178,6 +191,7 @@ func (j *jobs) cancel(id string) bool {
 	if i < 0 {
 		return false
 	}
+	j.queue[i].drop()
 	j.finishLocked(j.queue[i], nil, context.Canceled)
 	j.queue = slices.Delete(j.queue, i, i+1)
 	return true
@@ -205,6 +219,9 @@ func (j *jobs) status(id string) jsonStatus {
 func (j *jobs) stop(timeout time.Duration) bool {
 	j.mu.Lock()
 	j.stopped = true
+	for _, q := range j.queue {
+		q.drop()
+	}
 	j.queue = nil
 	if j.current != nil {
 		j.current.cancel()
@@ -262,9 +279,11 @@ func (s *Server) rescan(stale bool) jobFunc {
 	}
 }
 
+// isStale reports a library indexed by another version. One that was never
+// scanned has nothing to read anew.
 func (s *Server) isStale(l index.Library) (bool, error) {
 	v, err := s.d.Store.ExtractVersion(l.ID)
-	return v != extract.Version, err
+	return v != extract.Version && !(v == 0 && l.LastScan.IsZero()), err
 }
 
 func (s *Server) statusRoute(w http.ResponseWriter, r *http.Request) {
@@ -272,7 +291,7 @@ func (s *Server) statusRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) rescanRoute(w http.ResponseWriter, _ *http.Request) {
-	reply(w, http.StatusOK, map[string]string{"id": s.jobs.addOnce("scan", s.rescan(true))})
+	reply(w, http.StatusOK, map[string]string{"id": s.jobs.addOnce("scan", "rescan", s.rescan(true))})
 }
 
 func (s *Server) cancelRoute(w http.ResponseWriter, r *http.Request) {

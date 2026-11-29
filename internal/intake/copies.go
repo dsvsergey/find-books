@@ -44,37 +44,44 @@ var onHash = func(string) {}
 // if the disk is not there.
 func NewCopies(files []index.BookFile, path func(index.BookFile) (string, bool)) *Copies {
 	c := &Copies{path: path, bySize: map[int64][]*index.BookFile{}, byTitle: map[string][]*index.BookFile{}, hashes: map[hashKey][sha256.Size]byte{}}
-	for _, f := range files {
-		c.Add(f)
-	}
+	c.Reset(files)
 	return c
 }
 
 // Reset makes files the indexed ones; what was hashed stays known.
 func (c *Copies) Reset(files []index.BookFile) {
-	c.mu.Lock()
-	c.bySize, c.byTitle = map[int64][]*index.BookFile{}, map[string][]*index.BookFile{}
-	c.mu.Unlock()
+	// built aside: a Find meanwhile sees either the old files or the new ones
+	bySize, byTitle := make(map[int64][]*index.BookFile, len(files)), make(map[string][]*index.BookFile, len(files))
 	for _, f := range files {
-		c.Add(f)
+		size, title := c.sizeOf(f), textnorm.Normalize(f.Title)
+		bySize[size] = append(bySize[size], &f)
+		byTitle[title] = append(byTitle[title], &f)
 	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.bySize, c.byTitle = bySize, byTitle
 }
 
 // Add makes f count as indexed.
 func (c *Copies) Add(f index.BookFile) {
-	size := f.Size
-	if size < 0 { // its parsing failed; the index does not know the size
-		if p, ok := c.path(f); ok {
-			if fi, err := os.Stat(p); err == nil {
-				size = fi.Size()
-			}
-		}
-	}
+	size, title := c.sizeOf(f), textnorm.Normalize(f.Title)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.bySize[size] = append(c.bySize[size], &f)
-	t := textnorm.Normalize(f.Title)
-	c.byTitle[t] = append(c.byTitle[t], &f)
+	c.byTitle[title] = append(c.byTitle[title], &f)
+}
+
+// sizeOf finds the size of a file whose parsing failed on the disk: the index
+// does not know it.
+func (c *Copies) sizeOf(f index.BookFile) int64 {
+	if f.Size < 0 {
+		if p, ok := c.path(f); ok {
+			if fi, err := os.Stat(p); err == nil {
+				return fi.Size()
+			}
+		}
+	}
+	return f.Size
 }
 
 func (c *Copies) Find(ctx context.Context, cand Candidate) (Match, error) {

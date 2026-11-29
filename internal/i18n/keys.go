@@ -174,6 +174,9 @@ const (
 	KeyPageEmptyIndex
 	KeyPageNothing
 	KeyPageStopped
+	KeyPageCanceled
+	KeyPageScanFailed
+	KeyPageScanProblems
 	KeyPageAdd
 	KeyPageRescan
 	KeyPageChooseFiles

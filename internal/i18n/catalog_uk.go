@@ -203,4 +203,8 @@ var catalogUK = map[Key]string{
 	KeyPageReread:          "Перечитати",
 
 	KeyFlagNoScan: "не оновлювати бібліотеки під час запуску",
+
+	KeyPageCanceled:     "Скасовано",
+	KeyPageScanFailed:   "«%s»: не вдалося оновити",
+	KeyPageScanProblems: "«%s»: проблемних файлів — %s",
 }

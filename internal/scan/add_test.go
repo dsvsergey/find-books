@@ -75,7 +75,7 @@ func TestAddFiles(t *testing.T) {
 	write(t, filepath.Join(root, "К", "metadata.opf"), []byte(`<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>З Calibre</dc:title></metadata></package>`))
 	rels := []string{"Н/a.fb2", "Н/b.fb2.zip", "Н/c.pdf", "К/k.mobi"}
 
-	rep, err := AddFiles(t.Context(), st, lib.ID, root, rels)
+	rep, err := AddFiles(t.Context(), st, lib.ID, root, nil, rels)
 	if err != nil || rep.Added != 4 || rep.Updated != 0 || rep.Removed != 0 || len(rep.Errors) != 0 {
 		t.Fatalf("AddFiles = %+v, %v", rep, err)
 	}
@@ -93,14 +93,14 @@ func TestAddFiles(t *testing.T) {
 	if l, _ := st.Library(lib.Name); l.LastScan.Unix() != 1000 {
 		t.Errorf("last scan became %v", l.LastScan)
 	}
-	if rep, err := AddFiles(t.Context(), st, lib.ID, root, rels); err != nil || rep.Updated != 4 || rep.Added != 0 {
+	if rep, err := AddFiles(t.Context(), st, lib.ID, root, nil, rels); err != nil || rep.Updated != 4 || rep.Added != 0 {
 		t.Errorf("again: %+v, %v", rep, err)
 	}
 	// what AddFiles wrote is what a scan would have written
 	if _, err := Run(t.Context(), st, lib.ID, root, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := AddFiles(t.Context(), st, lib.ID, root, rels); err != nil {
+	if _, err := AddFiles(t.Context(), st, lib.ID, root, nil, rels); err != nil {
 		t.Fatal(err)
 	}
 	if rep, err := Run(t.Context(), st, lib.ID, root, nil); err != nil || rep.Updated != 1 && rep.Updated != 0 || rep.Added != 0 {
@@ -131,7 +131,7 @@ func TestAddFilesRefuses(t *testing.T) {
 		}
 		bad = append(bad, "l.fb2", "ld/o.fb2")
 	}
-	rep, err := AddFiles(t.Context(), st, lib.ID, root, append(slices.Clone(bad), "ok.fb2"))
+	rep, err := AddFiles(t.Context(), st, lib.ID, root, nil, append(slices.Clone(bad), "ok.fb2"))
 	if err != nil || rep.Added != 1 || len(rep.Errors) != len(bad) {
 		t.Fatalf("AddFiles = %+v, %v; want %d errors", rep, err, len(bad))
 	}
@@ -143,7 +143,7 @@ func TestAddFilesRefuses(t *testing.T) {
 func TestAddFilesRootGone(t *testing.T) {
 	st, lib, root := setup(t)
 	write(t, filepath.Join(root, "ok.fb2"), fixture(t, "novel.fb2"))
-	if _, err := AddFiles(t.Context(), st, lib.ID, root, []string{"ok.fb2"}); err != nil {
+	if _, err := AddFiles(t.Context(), st, lib.ID, root, nil, []string{"ok.fb2"}); err != nil {
 		t.Fatal(err)
 	}
 	old := readers["fb2"]
@@ -153,7 +153,7 @@ func TestAddFilesRootGone(t *testing.T) {
 		restore = eject(t, root, true)
 		return bookData{}, os.ErrNotExist
 	}
-	if _, err := AddFiles(t.Context(), st, lib.ID, root, []string{"ok.fb2"}); err == nil {
+	if _, err := AddFiles(t.Context(), st, lib.ID, root, nil, []string{"ok.fb2"}); err == nil {
 		t.Error("no error after the root vanished")
 	}
 	restore()
@@ -162,7 +162,7 @@ func TestAddFilesRootGone(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := AddFiles(ctx, st, lib.ID, root, []string{"ok.fb2"}); err == nil {
+	if _, err := AddFiles(ctx, st, lib.ID, root, nil, []string{"ok.fb2"}); err == nil {
 		t.Error("no error when canceled")
 	}
 }

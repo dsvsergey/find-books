@@ -243,7 +243,7 @@ function colorTile(entry) {
 
 function coverOf(entry, eager) {
   if (!entry.cover) return colorTile(entry);
-  const img = el("img", { class: "cover", alt: "", decoding: "async", loading: eager ? "eager" : "lazy" });
+  const img = el("img", { class: "cover", alt: "", draggable: "false", decoding: "async", loading: eager ? "eager" : "lazy" });
   img.addEventListener("error", () => img.replaceWith(colorTile(entry)), { once: true });
   img.src = "/api/cover?" + new URLSearchParams({ key: entry.cover.key, v: entry.cover.ver });
   return img;
@@ -516,7 +516,7 @@ const adding = setupAdding({
     const all = keys.map((k) => byFile.get(k)?.key).filter(Boolean);
     $("q").value = "";
     fileKey = "";
-    await apply({ q: "", lib: null, author: null, series: null, key: all[0] ?? state.key, only: all.length > 1 ? new Set(all) : null });
+    await apply({ q: "", lib: null, author: null, series: null, key: all[0] ?? state.key, only: all.length > 1 || state.only ? new Set([...(state.only ?? []), ...all]) : null });
   },
 });
 

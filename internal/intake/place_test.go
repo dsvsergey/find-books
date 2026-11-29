@@ -155,19 +155,49 @@ func TestPlaceWithoutLinks(t *testing.T) {
 	if rel := place(t, dir, "А/н.fb2", "2"); rel != "А/н (2).fb2" || read(t, filepath.Join(dir, "А", "н.fb2")) != "1" {
 		t.Errorf("placed %s", rel)
 	}
-	// a copy that breaks off leaves nothing
-	copyWas := copyFile
-	t.Cleanup(func() { copyFile = copyWas })
-	copyFile = func(dst io.Writer, src io.Reader) (int64, error) {
-		io.WriteString(dst, "half")
-		return 4, errors.New("disk full")
+	// the book never shows up in part: the name is taken empty, then filled at once
+	renameWas := rename
+	t.Cleanup(func() { rename = renameWas })
+	rename = func(from, to string) error {
+		if fi, err := os.Stat(to); err != nil || fi.Size() != 0 {
+			t.Errorf("before the rename: %v, %v", fi, err)
+		}
+		return renameWas(from, to)
 	}
-	tmp := temp(t, dir, "3")
-	if _, err := Place(dir, "А/н.fb2", tmp); err == nil {
+	place(t, dir, "А/н.fb2", "3")
+	rename = func(string, string) error { return errors.New("disk gone") }
+	if _, err := Place(dir, "А/н.fb2", temp(t, dir, "4")); err == nil {
 		t.Error("no error")
 	}
-	if e, _ := os.ReadDir(filepath.Join(dir, "А")); len(e) != 2 {
+	if e, _ := os.ReadDir(filepath.Join(dir, "А")); len(e) != 3 {
 		t.Errorf("left %v", e)
+	}
+}
+
+func TestPlaceUsesTheRealFolderName(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{"кир", norm.NFD.String("Йорж")} {
+		if err := os.Mkdir(filepath.Join(dir, n), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, n := range []string{"Кир/а.fb2", "Йорж/б.fb2"} {
+		rel := place(t, dir, n, "x")
+		author, _, _ := strings.Cut(rel, "/")
+		entries, _ := os.ReadDir(dir)
+		if !slices.ContainsFunc(entries, func(e os.DirEntry) bool { return e.Name() == author }) {
+			t.Errorf("%s: there is no folder %q", rel, author)
+		}
+	}
+}
+
+func TestPlaceWithoutTemp(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Place(dir, "А/н.fb2", filepath.Join(dir, "gone")); err == nil {
+		t.Error("no error")
+	}
+	if e, _ := os.ReadDir(dir); len(e) != 0 {
+		t.Errorf("a folder was made for nothing: %v", e)
 	}
 }
 

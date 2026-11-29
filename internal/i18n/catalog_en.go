@@ -203,4 +203,8 @@ var catalogEN = map[Key]string{
 	KeyPageReread:          "Read anew",
 
 	KeyFlagNoScan: "do not update the libraries at start",
+
+	KeyPageCanceled:     "canceled",
+	KeyPageScanFailed:   "“%s” could not be updated",
+	KeyPageScanProblems: "“%s”: problem files — %s",
 }

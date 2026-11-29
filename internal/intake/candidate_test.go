@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -306,4 +307,41 @@ func TestCopiesHashOnce(t *testing.T) {
 	if _, err := NewCopies(s.files, s.path).Find(ctx, x); !errors.Is(err, context.Canceled) {
 		t.Errorf("canceled: %v", err)
 	}
+}
+
+func TestCopiesResetIsAtomic(t *testing.T) {
+	a := fb2Book("А", "Б В")
+	s := newShelf(t)
+	s.add(t, 1, "a.fb2", "А", "Б В", a)
+	for i := range 3000 {
+		s.files = append(s.files, index.BookFile{LibraryID: 1, RelPath: fmt.Sprint(i), Title: fmt.Sprint("т", i), Size: int64(1e6 + i)})
+	}
+	s.files[0], s.files[3000] = s.files[3000], s.files[0]
+	c := NewCopies(s.files, s.path)
+	x, err := Inspect(save(t, a), "x.fb2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 3 {
+		wg.Go(func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					c.Reset(s.files)
+				}
+			}
+		})
+	}
+	for range 300 {
+		if m, err := c.Find(t.Context(), x); err != nil || !m.Exact {
+			t.Errorf("the copy was missed: %+v, %v", m, err)
+			break
+		}
+	}
+	close(stop)
+	wg.Wait()
 }

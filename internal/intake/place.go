@@ -3,13 +3,14 @@ package intake
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 const tempPattern = ".findbooks-*.part"
@@ -21,8 +22,8 @@ var errName = errors.New("bad name for a book")
 
 // Variables for tests.
 var (
-	link     = os.Link
-	copyFile = io.Copy
+	link   = os.Link
+	rename = os.Rename
 )
 
 // TempFile creates a file that scans skip, on the disk where the book will be.
@@ -63,6 +64,10 @@ func Place(dir, name, tmp string) (string, error) {
 		strings.HasPrefix(file, ".") || !filepath.IsLocal(filepath.FromSlash(name)) {
 		return "", errName
 	}
+	if _, err := os.Lstat(tmp); err != nil {
+		return "", err // before a folder is made for nothing
+	}
+	author = realName(dir, author)
 	folder := filepath.Join(dir, author)
 	if err := os.Mkdir(folder, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
 		return "", err
@@ -94,34 +99,51 @@ func Place(dir, name, tmp string) (string, error) {
 	return "", fs.ErrExist
 }
 
-// put gives tmp the name dst unless dst exists.
+// realName returns how an existing folder is really spelled: the file system
+// may take another case or Unicode form for the same name.
+func realName(dir, name string) string {
+	want, err := os.Lstat(filepath.Join(dir, name))
+	if err != nil {
+		return name
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return name
+	}
+	for _, e := range entries {
+		if !strings.EqualFold(norm.NFC.String(e.Name()), norm.NFC.String(name)) {
+			continue
+		}
+		if fi, err := os.Lstat(filepath.Join(dir, e.Name())); err == nil && os.SameFile(want, fi) {
+			return e.Name()
+		}
+	}
+	return name
+}
+
+// put gives tmp the name dst unless dst exists. The book appears whole.
 func put(tmp, dst string) error {
 	err := link(tmp, dst)
+	if err == nil {
+		return os.Remove(tmp)
+	}
 	if errors.Is(err, fs.ErrExist) {
 		return err
 	}
-	if err != nil { // a disk without hard links, such as exFAT
-		if err := copyNew(tmp, dst); err != nil {
-			return err
+	// a disk without hard links, such as exFAT: take the name with an empty
+	// file of our own, then move the book over it
+	f, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	mine, err := f.Stat()
+	if err = errors.Join(err, f.Close()); err == nil {
+		err = rename(tmp, dst)
+	}
+	if err != nil && mine != nil {
+		if now, serr := os.Lstat(dst); serr == nil && now.Size() == 0 && os.SameFile(mine, now) {
+			os.Remove(dst)
 		}
-	}
-	return os.Remove(tmp)
-}
-
-func copyNew(tmp, dst string) (err error) {
-	src, err := os.Open(tmp)
-	if err != nil {
-		return err
-	}
-	defer src.Close()
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return err
-	}
-	_, err = copyFile(out, src)
-	err = errors.Join(err, out.Sync(), out.Close())
-	if err != nil {
-		os.Remove(dst) // ours: O_EXCL created it
 	}
 	return err
 }

@@ -43,7 +43,12 @@ type adding struct {
 	slots  chan struct{} // of uploads in progress
 	copies *intake.Copies
 
+	// refreshing is held while the index is read for copies and while a new
+	// book is made known to them, so that an older reading cannot undo it.
+	refreshing sync.Mutex
+
 	mu      sync.Mutex
+	closed  bool
 	uploads map[string]*upload
 	roots   map[int64]string // of connected libraries
 	names   map[int64]string // of all libraries
@@ -80,8 +85,10 @@ func (a *adding) path(f index.BookFile) (string, bool) {
 	return library.FilePath(root, f.RelPath), ok
 }
 
-// refresh makes copies reflect the index and the connected disks.
+// refreshCopies makes copies reflect the index and the connected disks.
 func (s *Server) refreshCopies() error {
+	s.adding.refreshing.Lock()
+	defer s.adding.refreshing.Unlock()
 	libs, err := s.d.Store.Libraries()
 	if err != nil {
 		return err
@@ -217,8 +224,16 @@ func (s *Server) uploadRoute(w http.ResponseWriter, r *http.Request) {
 	}
 	id := secret()
 	a.mu.Lock()
-	a.uploads[id] = u
+	closed := a.closed
+	if !closed {
+		a.uploads[id] = u
+	}
 	a.mu.Unlock()
+	if closed {
+		os.Remove(tmp)
+		replyError(w, http.StatusServiceUnavailable, i18n.T(i18n.KeyWebStopped))
+		return
+	}
 	reply(w, http.StatusOK, map[string]any{"id": id, "title": u.cand.Title, "authors": append([]string{}, u.cand.Authors...),
 		"format": u.cand.Format, "copy": a.copyOf(match)})
 }
@@ -253,6 +268,7 @@ func (a *adding) dropOld() {
 func (a *adding) close() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.closed = true
 	a.stop()
 	for id, u := range a.uploads {
 		os.Remove(u.tmp)
@@ -430,19 +446,26 @@ func (s *Server) addRoute(w http.ResponseWriter, r *http.Request) {
 	for _, id := range req.Uploads {
 		ups = append(ups, s.adding.take(id))
 	}
-	a := &addJob{s: s, ups: ups, downloads: req.Downloads}
-	id := s.jobs.add("add", a.run)
-	if id == "" {
-		a.drop()
+	// so are the files of Downloads: a new list has other ids
+	downs := make([]*intake.Item, 0, len(req.Downloads))
+	for _, id := range req.Downloads {
+		var item *intake.Item
+		if i, ok := s.adding.downloadItem(id); ok {
+			item = &i
+		}
+		downs = append(downs, item)
 	}
+	a := &addJob{s: s, ups: ups, downloads: downs}
+	id := s.jobs.add("add", a.run, a.drop)
 	reply(w, http.StatusOK, map[string]string{"id": id})
 }
 
 type addJob struct {
 	s         *Server
 	ups       []*upload
-	downloads []string
+	downloads []*intake.Item
 	main      libman.Main
+	root, dir os.FileInfo // what the folders were at the start
 	res       addResult
 }
 
@@ -467,6 +490,12 @@ func (a *addJob) run(ctx context.Context, p progress) (any, error) {
 		return a.res, shownError{why(err)}
 	}
 	a.main = m
+	if a.root, err = folderID(m.Root); err == nil {
+		a.dir, err = folderID(m.Dir)
+	}
+	if err != nil {
+		return a.res, shownError{why(err)}
+	}
 	a.s.noteMain(m)
 	if err := a.s.refreshCopies(); err != nil {
 		return a.res, err
@@ -507,9 +536,8 @@ func (a *addJob) addUpload(ctx context.Context, p progress, i, total int) (strin
 	return u.name, a.place(ctx, u.name, u.cand, u.tmp)
 }
 
-func (a *addJob) addDownload(ctx context.Context, p progress, i, total int, id string) (string, error) {
-	item, ok := a.s.adding.downloadItem(id)
-	if !ok {
+func (a *addJob) addDownload(ctx context.Context, p progress, i, total int, item *intake.Item) (string, error) {
+	if item == nil {
 		return "", fs.ErrNotExist
 	}
 	p(i, total, item.Name)
@@ -523,8 +551,30 @@ func (a *addJob) addDownload(ctx context.Context, p progress, i, total int, id s
 	return item.Name, a.addCopy(ctx, item.Name, cand)
 }
 
+func folderID(dir string) (os.FileInfo, error) {
+	fi, err := os.Stat(dir)
+	if err == nil {
+		os.SameFile(fi, fi) // makes Windows read the file ID now
+	}
+	return fi, err
+}
+
+// sameFolders fails when the disk went away: an empty folder in its place
+// must not take the books.
+func (a *addJob) sameFolders() error {
+	for dir, was := range map[string]os.FileInfo{a.main.Root: a.root, a.main.Dir: a.dir} {
+		if now, err := os.Stat(dir); err != nil || !os.SameFile(was, now) {
+			return libman.ErrMainOffline
+		}
+	}
+	return nil
+}
+
 // addCopy adds a book from a file that must stay where it is.
 func (a *addJob) addCopy(ctx context.Context, name string, cand intake.Candidate) error {
+	if err := a.sameFolders(); err != nil {
+		return err
+	}
 	f, err := intake.TempFile(a.main.Dir)
 	if err != nil {
 		return err
@@ -556,6 +606,9 @@ func (a *addJob) place(ctx context.Context, name string, cand intake.Candidate, 
 		return err
 	}
 	beforePlace()
+	if err := a.sameFolders(); err != nil {
+		return err
+	}
 	rel, err := intake.Place(a.main.Dir, to, tmp)
 	if err != nil {
 		return err
@@ -563,14 +616,18 @@ func (a *addJob) place(ctx context.Context, name string, cand intake.Candidate, 
 	rel = path.Join(a.main.Prefix, rel)
 	// the file is there: a cancel now must not leave it out of the index
 	lib := a.main.Library
-	if _, err := scan.AddFiles(context.WithoutCancel(ctx), a.s.d.Store, lib.ID, a.main.Root, []string{rel}); err != nil {
+	if _, err := scan.AddFiles(context.WithoutCancel(ctx), a.s.d.Store, lib.ID, a.main.Root, a.root, []string{rel}); err != nil {
 		return err
 	}
+	ad.refreshing.Lock()
 	f, err := a.s.d.Store.BookFileByPath(lib.ID, rel)
+	if err == nil {
+		ad.copies.Add(f)
+	}
+	ad.refreshing.Unlock()
 	if err != nil {
 		return err
 	}
-	ad.copies.Add(f)
 	a.res.Added = append(a.res.Added, jsonAdded{catalog.MakeKey(lib.ID, rel), f.Title, cand.Broken, ad.copyOf(match)})
 	return nil
 }

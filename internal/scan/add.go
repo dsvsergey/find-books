@@ -15,14 +15,17 @@ var errNotBook = errors.New("not a book file of this library")
 
 // AddFiles indexes single files, given by their paths under root with "/",
 // as Run would, but walks nothing, deletes nothing and leaves the library's
-// extraction version and scan time alone.
-func AddFiles(ctx context.Context, st *index.Store, libraryID int64, root string, rels []string) (Report, error) {
+// extraction version and scan time alone. start is what the root was when the
+// files were put there (nil: now); another root is refused.
+func AddFiles(ctx context.Context, st *index.Store, libraryID int64, root string, start os.FileInfo, rels []string) (Report, error) {
 	var rep Report
 	stored, err := st.Files(libraryID)
 	if err != nil {
 		return rep, err
 	}
-	start := rootID(root)
+	if start == nil {
+		start = rootID(root)
+	}
 	var recs []index.BookRecord
 	for _, rel := range rels {
 		if err := ctx.Err(); err != nil {

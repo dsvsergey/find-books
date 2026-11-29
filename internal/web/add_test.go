@@ -570,3 +570,135 @@ func TestMainFolderRoutes(t *testing.T) {
 		t.Errorf("bad add: %d", w.Code)
 	}
 }
+
+func TestRelistingDuringAdd(t *testing.T) {
+	h := newHouse(t)
+	for i := range 3 {
+		h.download(fmt.Sprint(i, ".fb2"), fb2Book(fmt.Sprint("Т", i), "А Б"), time.Hour)
+	}
+	var ids []string
+	for _, i := range h.downloads().Items {
+		ids = append(ids, i.ID)
+	}
+	hold := make(chan struct{})
+	h.jobs.add("x", func(context.Context, progress) (any, error) { <-hold; return nil, nil })
+	body, _ := json.Marshal(map[string]any{"downloads": ids})
+	_, m := h.postJSON("/api/add", string(body))
+	h.downloads() // another list, with other ids
+	close(hold)
+	if o, e := h.result(m["id"].(string)); e != "" || len(o.Added) != 3 || len(o.Errors) != 0 {
+		t.Errorf("%+v %q", o, e)
+	}
+}
+
+// The folder is replaced by an empty one, as an ejected disk may leave it.
+func TestMainReplacedBetweenBooks(t *testing.T) {
+	for _, what := range []string{"download", "upload"} {
+		t.Run(what, func(t *testing.T) {
+			h := newHouse(t)
+			h.d.Main = func() (libman.Main, error) { return libman.Main{Dir: h.main, Library: h.lib, Root: h.main}, nil }
+			var ups, downs []string
+			for i := range 3 {
+				b := fb2Book(fmt.Sprint("Т", i), "А Б")
+				if what == "upload" {
+					ups = append(ups, h.must(fmt.Sprint(i, ".fb2"), b))
+				} else {
+					h.download(fmt.Sprint(i, ".fb2"), b, time.Hour)
+				}
+			}
+			if what == "download" {
+				for _, i := range h.downloads().Items {
+					downs = append(downs, i.ID)
+				}
+			}
+			n, was := 0, beforePlace
+			beforePlace = func() {
+				if n++; n == 1 {
+					return
+				}
+				if n == 2 {
+					os.Rename(h.main, h.main+"-away")
+					os.Mkdir(h.main, 0o755)
+				}
+			}
+			t.Cleanup(func() { beforePlace = was })
+			o, _ := h.add(ups, downs)
+			if len(o.Added) != 1 || len(o.Errors) != 2 {
+				t.Errorf("%+v", o)
+			}
+			if e, _ := os.ReadDir(h.main); len(e) != 0 {
+				t.Errorf("the empty folder got %v", e)
+			}
+			if fs, _ := h.st.Files(h.lib.ID); len(fs) != 1 {
+				t.Errorf("indexed %v", fs)
+			}
+		})
+	}
+}
+
+func TestDroppedJobsLeaveNothing(t *testing.T) {
+	parts := func(h *house) int {
+		m, _ := filepath.Glob(filepath.Join(h.main, "sub", ".findbooks-*.part"))
+		return len(m)
+	}
+	for _, how := range []string{"cancel", "stop"} {
+		h := newHouse(t)
+		started := make(chan string, 1)
+		h.jobs.add("x", block(started, "x", nil))
+		<-started
+		body, _ := json.Marshal(map[string]any{"uploads": []string{h.must("a.fb2", fb2Book("Т", "А Б"))}})
+		_, m := h.postJSON("/api/add", string(body))
+		if parts(h) != 1 {
+			t.Fatal("no upload waits")
+		}
+		if how == "cancel" {
+			h.postJSON("/api/cancel", `{"id":"`+m["id"].(string)+`"}`)
+		} else {
+			h.jobs.stop(time.Second)
+		}
+		if n := parts(h); n != 0 {
+			t.Errorf("%s: %d files left", how, n)
+		}
+	}
+	h := newHouse(t)
+	h.adding.close()
+	if code, _ := h.upload("a.fb2", fb2Book("Т", "А Б")); code == 200 || parts(h) != 0 {
+		t.Errorf("an upload after the stop: %d, %d files", code, parts(h))
+	}
+}
+
+func TestNeverScannedIsNotStale(t *testing.T) {
+	sc := &scans{}
+	e := newScanEnv(t, sc, false)
+	if _, err := e.d.Store.AddLibrary("Щойно", "V-Щойно", "D", "r"); err != nil {
+		t.Fatal(err)
+	}
+	if b := e.get("/api/libraries").Body.String(); strings.Count(b, `"stale":true`) != 1 {
+		t.Errorf("libraries %s", b)
+	}
+	e.jobs.add("scan", e.rescan(false))
+	eventually(t, "scan", func() bool { return e.status()["last"] != nil })
+	if got := sc.names(); !slices.Equal(got, []string{"Нова", "Щойно"}) {
+		t.Errorf("scanned %q", got)
+	}
+}
+
+func TestRescanIsNotSwallowed(t *testing.T) {
+	sc := &scans{hold: make(chan struct{})}
+	e := newScanEnv(t, sc, false)
+	e.postJSON("/api/rescan", "{}")
+	eventually(t, "first", func() bool { return len(sc.names()) == 1 })
+	l, err := e.d.Store.Library("Нова")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.noteMain(libman.Main{Dir: t.TempDir(), Library: l, New: true})
+	_, r := e.postJSON("/api/rescan", "{}")
+	if e.status()["queued"] != 2.0 {
+		t.Errorf("queued %v", e.status())
+	}
+	close(sc.hold)
+	eventually(t, "the round", func() bool {
+		return e.get("/api/status?id="+r["id"].(string)).Body.Len() > 0 && strings.Contains(e.get("/api/status?id="+r["id"].(string)).Body.String(), "Стара")
+	})
+}

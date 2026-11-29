@@ -18,7 +18,8 @@ export function setupAdding(page) {
   let listError = "";
   const selected = new Set();
   let polling = false;
-  let running = ""; // id of the job the progress strip shows
+  let pollAgain = false;
+  let mainProblem = "";
 
   // ---- the box
 
@@ -39,14 +40,17 @@ export function setupAdding(page) {
     return true;
   }
 
-  function drawMain(m) {
-    $("main-dir").textContent = m.dir;
-    problem(m.problem);
-  }
-
   function problem(text) {
     $("main-problem").textContent = text || "";
     $("main-problem").hidden = !text;
+  }
+
+  function drawMain(m) {
+    $("main-dir").textContent = m.dir;
+    mainProblem = m.problem;
+    problem(m.problem);
+    $("choose-files").disabled = Boolean(mainProblem);
+    drawButtons();
   }
 
   async function loadMain() {
@@ -84,9 +88,10 @@ export function setupAdding(page) {
         return;
       }
       if (mine !== listing) return;
+      const before = JSON.stringify([items, hidden, checking, listError]);
       ({ items, hidden, checking } = d);
       listError = d.error;
-      drawDownloads();
+      if (JSON.stringify([items, hidden, checking, listError]) !== before) drawDownloads();
       if (!checking || $("add-box").hidden) return;
       await sleep(POLL);
     }
@@ -106,8 +111,8 @@ export function setupAdding(page) {
 
   function drawButtons() {
     $("add-selected").textContent = t("addSelected", String(selected.size));
-    $("add-selected").disabled = !selected.size;
-    $("select-new").disabled = !items.some(isNew);
+    $("add-selected").disabled = !selected.size || Boolean(mainProblem);
+    $("select-new").disabled = checking || !items.some(isNew);
   }
 
   // documents are never taken without being ticked one by one
@@ -133,32 +138,62 @@ export function setupAdding(page) {
 
   // ---- files
 
+  let waiting = []; // {file, n, batch}: to be uploaded, of all drops
+  let workers = 0;
+  let sent = 0, toSend = 0; // of the current run of uploads
+  let uploading = new AbortController();
+
+  // addFiles uploads the files and adds them together. Several drops share
+  // the workers: a browser has only six connections for everything.
   async function addFiles(files, errors = []) {
-    files = [...files];
-    const ids = new Array(files.length);
-    const skipped = [];
-    let next = 0, done = 0;
-    const note = () => {
-      if (files.length) showProgress(t("uploading", String(done), String(files.length)), "");
-    };
-    note();
-    const worker = async () => {
-      while (next < files.length) {
-        const n = next++, f = files[n];
-        try {
-          if (f.size > MAX_SIZE) throw { shown: t("fileTooBig") };
-          const u = await api("/api/upload?" + new URLSearchParams({ name: f.name }), { method: "POST", body: f });
-          if (u.skipped) skipped.push({ name: f.name, why: t("copyMark", u.copy.format.toUpperCase(), u.copy.library) });
-          else ids[n] = u.id;
-        } catch (err) {
-          errors.push({ name: f.name, why: err.shown || t("unreachable") });
-        }
-        done++;
-        note();
-      }
-    };
-    await Promise.all(Array.from({ length: AT_ONCE }, worker));
-    await addAll(ids.filter(Boolean), [], skipped, errors);
+    const batch = { ids: new Array(files.length), skipped: [], errors, left: files.length };
+    const done = new Promise((all) => { batch.done = all; });
+    toSend += files.length;
+    waiting.push(...files.map((file, n) => ({ file, n, batch })));
+    if (!files.length) batch.done();
+    while (workers < AT_ONCE && workers < waiting.length) work();
+    drawProgress();
+    await done;
+    await addAll(batch.ids.filter(Boolean), [], batch.skipped, batch.errors);
+  }
+
+  async function work() {
+    workers++;
+    for (let w; (w = waiting.shift()); ) {
+      await send(w);
+      if (--w.batch.left === 0) w.batch.done();
+      sent++;
+      drawProgress();
+    }
+    if (--workers === 0) {
+      sent = toSend = 0;
+      drawProgress();
+    }
+  }
+
+  async function send({ file, n, batch }) {
+    const { signal } = uploading;
+    try {
+      if (file.size > MAX_SIZE) throw { shown: t("fileTooBig") };
+      // a file that cannot be read looks like a server that is gone
+      await file.slice(0, 1).arrayBuffer().catch(() => { throw { shown: t("unreachable") }; });
+      const u = await api("/api/upload?" + new URLSearchParams({ name: file.name }), { method: "POST", body: file, signal });
+      if (u.skipped) batch.skipped.push({ name: file.name, why: t("copyMark", u.copy.format.toUpperCase(), u.copy.library) });
+      else batch.ids[n] = u.id;
+    } catch (err) {
+      batch.errors.push({ name: file.name, why: err.name === "AbortError" ? t("canceled") : err.shown || t("unreachable") });
+      if (err instanceof TypeError) api("/api/status").catch(() => {}); // is it really gone?
+    }
+  }
+
+  function cancelUploads() {
+    for (const w of waiting) {
+      w.batch.errors.push({ name: w.file.name, why: t("canceled") });
+      if (--w.batch.left === 0) w.batch.done();
+    }
+    waiting = [];
+    uploading.abort();
+    uploading = new AbortController();
   }
 
   async function addAll(uploads, downloads, skipped, errors) {
@@ -175,7 +210,6 @@ export function setupAdding(page) {
         failed = err.shown || t("unreachable");
       }
     }
-    hideProgress();
     const lines = [];
     if (failed) lines.push(failed);
     if (r.added.length) lines.push(t("sumAdded", r.added.map((a) => a.title).slice(0, 5).join(", ") + (r.added.length > 5 ? ` … (${r.added.length})` : "")));
@@ -199,60 +233,79 @@ export function setupAdding(page) {
 
   // ---- progress
 
-  function showProgress(text, id) {
-    running = id;
-    $("progress-text").textContent = text;
-    $("cancel").hidden = !id;
-    $("progress").hidden = false;
+  let job = null; // the running job of the server
+
+  function drawProgress() {
+    let text = "";
+    if (sent < toSend) text = t("uploading", String(sent), String(toSend));
+    else if (job) text = jobText(job);
+    $("progress").hidden = !text;
+    if ($("progress-text").textContent !== text) $("progress-text").textContent = text;
   }
 
-  function hideProgress() {
-    running = "";
-    $("progress").hidden = true;
+  function jobText(j) {
+    if (j.kind === "add" && j.total) return t("addingJob", String(Math.min(j.done + 1, j.total)), String(j.total), j.what);
+    if (j.kind === "scan" && j.what) return t("scanningJob", j.what, String(j.done), String(j.total));
+    return t("jobWaiting");
   }
 
+  function cancel() {
+    if (sent < toSend) cancelUploads();
+    else if (job) post("/api/cancel", { id: job.id }).catch(() => {});
+  }
+
+  // showSummary adds to what is shown: it stays until it is closed.
   function showSummary(lines) {
-    $("summary-text").replaceChildren(...lines.map((l) => el("p", {}, l)));
-    $("summary").hidden = !lines.length;
+    $("summary-text").append(...lines.map((l) => el("p", {}, l)));
+    while ($("summary-text").children.length > 200) $("summary-text").firstChild.remove();
+    $("summary").hidden = !$("summary-text").children.length;
+    $("summary-text").scrollTop = 1e6;
+  }
+
+  function closeSummary() {
+    $("summary-text").replaceChildren();
+    showSummary([]);
   }
 
   // poll follows the jobs of the server while there are any.
   async function poll() {
+    pollAgain = true;
     if (polling) return;
     polling = true;
-    let shown = "";
     try {
-      for (;;) {
+      while (pollAgain) {
+        pollAgain = false;
         const s = await api("/api/status");
-        if (shown && s.job?.id !== shown) await page.changed();
-        shown = s.job?.id ?? "";
-        if (s.job) showJob(s.job);
-        else if (running) hideProgress();
-        if (!s.job && !s.queued) return;
-        await sleep(POLL);
+        const ended = job && s.job?.id !== job.id;
+        job = s.job;
+        drawProgress();
+        if (ended) await page.changed();
+        if (job || s.queued) {
+          pollAgain = true;
+          await sleep(POLL);
+        }
       }
     } catch {
-      // the "stopped" strip already says it
+      job = null; // the "stopped" strip already says why
+      drawProgress();
     } finally {
       polling = false;
     }
   }
 
-  function showJob(j) {
-    let text = t("jobWaiting");
-    if (j.kind === "add" && j.total) text = t("addingJob", String(Math.min(j.done + 1, j.total)), String(j.total), j.what);
-    if (j.kind === "scan" && j.what) text = t("scanningJob", j.what, String(j.done), String(j.total));
-    showProgress(text, j.id);
-  }
-
   async function rescan() {
-    showSummary([]);
     try {
       const { id } = await post("/api/rescan", {});
       poll();
       const last = await finished(id);
-      const sum = (k) => String((last.result ?? []).reduce((n, l) => n + l[k], 0));
-      showSummary([last.error || t("scanDone", sum("added"), sum("updated"), sum("removed"))]);
+      const libs = last.result ?? [];
+      const sum = (k) => String(libs.reduce((n, l) => n + l[k], 0));
+      const lines = [last.error || t("scanDone", sum("added"), sum("updated"), sum("removed"))];
+      for (const l of libs) {
+        if (l.failed) lines.push(t("scanFailed", l.name));
+        else if (l.problems) lines.push(t("scanProblems", l.name, String(l.problems)));
+      }
+      showSummary(lines);
       await page.changed();
     } catch (err) {
       if (err.shown) showSummary([err.shown]);
@@ -321,8 +374,8 @@ export function setupAdding(page) {
     });
     $("add-selected").addEventListener("click", addSelected);
     $("rescan").addEventListener("click", rescan);
-    $("cancel").addEventListener("click", () => post("/api/cancel", { id: running }).catch(() => {}));
-    $("summary-close").addEventListener("click", () => showSummary([]));
+    $("cancel").addEventListener("click", cancel);
+    $("summary-close").addEventListener("click", closeSummary);
     wireDrop();
     drawStale();
     poll();

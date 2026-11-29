@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"findbooks/internal/config"
@@ -212,5 +213,33 @@ func TestPeekMain(t *testing.T) {
 	}
 	if _, err := PeekMain(config.Config{MainDir: here, MainVolume: "OTHER"}); !errors.Is(err, ErrMainOffline) {
 		t.Errorf("other disk: %v", err)
+	}
+}
+
+func TestOpenMainAtOnce(t *testing.T) {
+	skipUnlessDarwin(t)
+	st := newStore(t)
+	dir := mkdir(t, t.TempDir(), "Книги")
+	var wg sync.WaitGroup
+	fresh := make(chan bool, 40)
+	for range 40 {
+		wg.Go(func() {
+			m, err := OpenMain(st, config.Config{MainDir: dir})
+			if err != nil {
+				t.Error(err)
+			}
+			fresh <- m.New
+		})
+	}
+	wg.Wait()
+	close(fresh)
+	n := 0
+	for f := range fresh {
+		if f {
+			n++
+		}
+	}
+	if len(libs(t, st)) != 1 || n != 1 {
+		t.Errorf("%d libraries, %d of them new", len(libs(t, st)), n)
 	}
 }

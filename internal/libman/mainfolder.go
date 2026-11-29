@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"findbooks/internal/config"
 	"findbooks/internal/index"
@@ -18,6 +19,9 @@ var (
 	ErrNotDir      = errors.New("not a folder")
 	ErrMainOffline = errors.New("the main folder is not available")
 )
+
+// mainMu keeps requests of one page from registering the folder twice.
+var mainMu sync.Mutex
 
 // defaultMain is the name of the main folder in the home folder.
 const defaultMain = "Книги"
@@ -117,26 +121,20 @@ func OpenMain(st *index.Store, c config.Config) (Main, error) {
 	if err != nil {
 		return Main{}, err
 	}
-	libs, err := st.Libraries()
+	mainMu.Lock()
+	defer mainMu.Unlock()
+	var m Main
+	lib, prefix, found, err := libraryOf(st, loc)
+	if err == nil && !found {
+		lib, m.New, err = registerNew(st, dir)
+		if err == nil && !m.New { // another findbooks was first
+			lib, prefix, _, err = libraryOf(st, loc)
+		}
+	}
 	if err != nil {
 		return Main{}, err
 	}
-	var m Main
-	found := false
-	for _, l := range libs {
-		if l.VolumeID != loc.VolumeID {
-			continue
-		}
-		if rest, ok := below(loc.RootRel, l.RootRel); ok && (!found || len(rest) < len(m.Prefix)) {
-			m.Library, m.Prefix, found = l, rest, true
-		}
-	}
-	if !found {
-		if m.Library, err = registerNew(st, dir); err != nil {
-			return Main{}, err
-		}
-		m.New = true
-	}
+	m.Library, m.Prefix = lib, prefix
 	root, ok := library.Root(m.Library.VolumeID, m.Library.RootRel)
 	if !ok {
 		return Main{}, ErrMainOffline
@@ -163,15 +161,42 @@ func below(rel, root string) (string, bool) {
 	return strings.CutPrefix(rel, root+"/")
 }
 
-func registerNew(st *index.Store, dir string) (index.Library, error) {
+// libraryOf returns the nearest library that contains loc.
+func libraryOf(st *index.Store, loc library.Location) (lib index.Library, prefix string, found bool, err error) {
+	libs, err := st.Libraries()
+	for _, l := range libs {
+		if l.VolumeID != loc.VolumeID {
+			continue
+		}
+		if rest, ok := below(loc.RootRel, l.RootRel); ok && (!found || len(rest) < len(prefix)) {
+			lib, prefix, found = l, rest, true
+		}
+	}
+	return lib, prefix, found, err
+}
+
+// registerNew records dir as a library under a free name; false means that
+// it is one already.
+func registerNew(st *index.Store, dir string) (index.Library, bool, error) {
 	name := filepath.Base(dir)
-	for i := 2; ; i++ {
+	for i := 2; i < 100; i++ {
 		l, _, err := Register(st, dir, name)
-		if !errors.Is(err, index.ErrExists) || i > 99 {
-			return l, err
+		if err == nil {
+			return l, true, nil
+		}
+		if !errors.Is(err, index.ErrExists) {
+			return index.Library{}, false, err
+		}
+		loc, err := library.Locate(dir)
+		if err != nil {
+			return index.Library{}, false, err
+		}
+		if l, _, found, err := libraryOf(st, loc); found || err != nil {
+			return l, false, err
 		}
 		name = fmt.Sprintf("%s (%d)", filepath.Base(dir), i)
 	}
+	return index.Library{}, false, index.ErrExists
 }
 
 // SetMain makes dir, an existing folder, the main one.
