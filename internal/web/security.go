@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"io"
 	"net/http"
+
+	"findbooks/internal/i18n"
 )
 
 const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
@@ -60,4 +62,4 @@ func (s *Server) protect(next http.Handler) http.Handler {
 	})
 }
 
-func forbid(w http.ResponseWriter) { http.Error(w, "403", http.StatusForbidden) }
+func forbid(w http.ResponseWriter) { http.Error(w, i18n.T(i18n.KeyWebForbidden), http.StatusForbidden) }

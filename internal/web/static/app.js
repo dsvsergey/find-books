@@ -9,7 +9,8 @@ const $ = (id) => document.getElementById(id);
 let text = {};
 let lang = "en";
 let entries = [];
-let byKey = new Map();
+let byFile = new Map(); // a key of any file -> its entry
+let stamp = ""; // of the index the list was made from
 let libraries = [];
 let state = parseHash(location.hash);
 let found = null; // search results: [{key, works}], null without a query
@@ -40,33 +41,53 @@ function el(tag, props = {}, ...children) {
 // ---- talking to findbooks
 
 async function api(path, options) {
-  let r;
+  let r, body;
   try {
     r = await fetch(path, options);
+    body = await r.json();
   } catch (err) {
-    if (err.name !== "AbortError") $("stopped").hidden = false;
-    throw err;
+    if (err.name === "AbortError") throw err;
+    body = {};
+    if (!r || r.ok || r.status === 403) {
+      // gone, cut off, or started again with another key
+      $("stopped").hidden = false;
+      throw err;
+    }
   }
   $("stopped").hidden = true;
-  const body = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(body.error || String(r.status)), { status: r.status, shown: body.error });
   return body;
 }
 
 async function loadList() {
   const d = await api("/api/list");
-  ({ text, lang, libraries, entries } = d);
-  byKey = new Map(entries.map((e) => [e.key, e]));
+  ({ text, lang, libraries, entries, stamp } = d);
+  byFile = new Map(entries.flatMap((e) => e.files.map((f) => [f.key, e])));
 }
 
 // ---- address
 
+let addressTimer = 0;
+
 function setState(change) {
   state = { ...state, ...change };
-  history.replaceState(null, "", location.pathname + formatHash(state));
+  // not at once: Safari allows 100 changes of the address in 10 seconds
+  clearTimeout(addressTimer);
+  addressTimer = setTimeout(writeAddress, 300);
 }
 
+function writeAddress() {
+  clearTimeout(addressTimer);
+  try {
+    history.replaceState(null, "", location.pathname + formatHash(state));
+  } catch {
+    addressTimer = setTimeout(writeAddress, 3000);
+  }
+}
+
+window.addEventListener("pagehide", writeAddress);
 window.addEventListener("hashchange", () => {
+  clearTimeout(addressTimer);
   state = parseHash(location.hash);
   $("q").value = state.q;
   refresh();
@@ -94,7 +115,10 @@ async function runSearch() {
   if (state.author !== null) p.set("author", state.author);
   if (state.series !== null) p.set("series", state.series);
   try {
-    found = (await api("/api/search?" + p, { signal: mine.signal })).results;
+    const answer = await api("/api/search?" + p, { signal: mine.signal });
+    if (answer.stamp !== stamp) await loadList();
+    if (mine.signal.aborted) return false;
+    found = answer.results;
     return true;
   } catch (err) {
     if (err.name !== "AbortError" && err.shown) showError(err.shown);
@@ -105,18 +129,34 @@ async function runSearch() {
 // ---- the list
 
 function compute() {
-  if (found) return found.flatMap((f) => (byKey.has(f.key) ? [{ entry: byKey.get(f.key), works: f.works }] : []));
+  if (found) return found.flatMap((f) => (byFile.has(f.key) ? [{ entry: byFile.get(f.key), works: f.works }] : []));
   return sortEntries(filterEntries(entries, state), state.sort, state.desc, lang).map((entry) => ({ entry, works: [] }));
 }
 
 async function refresh() {
   clearTimeout(searchTimer);
   if (!(await runSearch())) return;
+  // the book may have got a better format, and with it another key
+  const entry = byFile.get(state.key);
+  if (entry && entry.key !== state.key) setState({ key: entry.key });
   shown = compute();
-  drawSide();
-  drawBar();
-  drawList();
-  drawPanel();
+  keepFocus(() => {
+    drawSide();
+    drawBar();
+    drawList();
+    drawPanel();
+  });
+}
+
+// keepFocus redraws and gives the keyboard focus to the new copy of what had
+// it (the same data-f), or to the list if that is gone.
+function keepFocus(draw) {
+  const f = document.activeElement?.dataset.f;
+  draw();
+  if (f === undefined) return;
+  const e = [...document.querySelectorAll("[data-f]")].find((e) => e.dataset.f === f && !e.disabled);
+  if (e) e.focus({ preventScroll: true });
+  else focusList();
 }
 
 function drawBar() {
@@ -130,7 +170,7 @@ function drawBar() {
 }
 
 function chip(name, change) {
-  return el("button", { class: "chip", "aria-label": t("clearFilter", name), onclick: () => apply(change) }, name, el("span", { "aria-hidden": "true" }, " ×"));
+  return el("button", { class: "chip", "data-f": "chip " + name, "aria-label": t("clearFilter", name), onclick: () => apply(change) }, name, el("span", { "aria-hidden": "true" }, " ×"));
 }
 
 // apply changes what is listed.
@@ -173,7 +213,7 @@ function drawMore(upTo = 0) {
     if (state.view === "table") {
       $("rows").append(...items(row, CHUNK));
     } else {
-      const cols = columns();
+      const cols = drawnColumns;
       const part = el("div", { class: "part", role: "presentation" }, ...items(tile, Math.ceil(CHUNK / cols) * cols));
       const first = $("grid").firstElementChild;
       $("grid").append(part);
@@ -225,7 +265,7 @@ function drawHead() {
   const head = [["title", t("colTitle")], ["author", t("colAuthor")], ["series", t("colSeries")], ["year", t("colYear")]].map(([by, name]) => {
     const on = !found && state.sort === by;
     return el("th", { "aria-sort": on ? (state.desc ? "descending" : "ascending") : false },
-      el("button", { disabled: found !== null, onclick: () => apply({ sort: by, desc: state.sort === by && !state.desc }) }, name, on ? (state.desc ? " ↓" : " ↑") : ""));
+      el("button", { "data-f": "head " + by, disabled: found !== null, onclick: () => apply({ sort: by, desc: state.sort === by && !state.desc }) }, name, on ? (state.desc ? " ↓" : " ↑") : ""));
   });
   $("head").replaceChildren(...head, el("th", {}, t("colFormats")));
 }
@@ -254,6 +294,7 @@ function markSelected(scroll) {
   if (scroll) item.scrollIntoView({ block: "nearest" });
 }
 
+// measured before a list is drawn; drawnColumns is what it was drawn with
 const columns = () => (state.view === "table" ? 1 : Math.max(1, Math.floor(($("grid").clientWidth + colGap) / (tileWidth + colGap))));
 
 // ---- the book
@@ -270,7 +311,7 @@ function showError(message) {
 function drawPanel() {
   loading?.abort();
   showError("");
-  const entry = byKey.get(state.key);
+  const entry = byFile.get(state.key);
   if (!entry) {
     $("book").replaceChildren(el("p", { class: "muted" }, t("pickBook")));
     return;
@@ -278,26 +319,28 @@ function drawPanel() {
   const file = pickFile(entry, fileKey);
   const lib = library(entry.lib);
   const online = lib?.online;
-  const links = (names, change) => names.flatMap((n, i) => [i ? ", " : null, el("button", { class: "link", onclick: () => apply(change(n)) }, n)]);
+  const links = (names, change) => names.flatMap((n, i) => [i ? ", " : null, el("button", { class: "link", "data-f": "link " + n, onclick: () => apply(change(n)) }, n)]);
   const details = [
     entry.authors.length ? el("p", {}, ...links(entry.authors, (author) => ({ author })).filter(Boolean)) : null,
     entry.series ? el("p", {}, ...links([entry.series], (series) => ({ series })), entry.num ? " · " + entry.num : "") : null,
     el("p", { class: "muted" }, [entry.year, entry.genres.join(", "), lib?.name].filter(Boolean).join(" · ")),
   ];
   const formats = entry.files.map((f) =>
-    el("button", { class: "format", "aria-pressed": String(f === file), onclick: () => { fileKey = f.key; drawPanel(); } }, f.format.toUpperCase()));
+    el("button", { class: "format", "data-f": "format " + f.key, "aria-pressed": String(f === file), onclick: () => { fileKey = f.key; keepFocus(drawPanel); } }, f.format.toUpperCase()));
   $("book").replaceChildren(
     coverOf(entry, true), el("h2", {}, entry.title), ...details.filter(Boolean),
     el("div", { class: "formats", role: "group", "aria-label": t("formats") }, ...formats),
     el("div", { class: "actions" },
-      el("button", { class: "primary", disabled: !online, onclick: () => act("/api/open") }, t("open")),
-      el("button", { disabled: !online, onclick: () => act("/api/reveal") }, t("reveal"))),
+      el("button", { class: "primary", "data-f": "open", disabled: !online, onclick: () => act("/api/open") }, t("open")),
+      el("button", { "data-f": "reveal", disabled: !online, onclick: () => act("/api/reveal") }, t("reveal"))),
     ...(online ? [] : [el("p", { class: "muted" }, t("offline", lib?.volume ?? ""))]),
     el("div", { id: "annotation" }), el("div", { id: "works" }));
   loadBook(entry);
 }
 
-async function loadBook(entry, again = true) {
+let reloadedFor = ""; // the last book change the list was reloaded for
+
+async function loadBook(entry) {
   const mine = (loading = new AbortController());
   let b;
   try {
@@ -307,8 +350,10 @@ async function loadBook(entry, again = true) {
     return;
   }
   if (mine.signal.aborted) return;
-  if (b.ver !== entry.ver && again) {
-    // the book was re-read since the list was loaded
+  const change = b.key + " " + b.ver;
+  if ((b.key !== entry.key || b.ver !== entry.ver) && change !== reloadedFor) {
+    // re-read since the list was loaded
+    reloadedFor = change;
     try {
       await loadList();
     } catch {
@@ -332,7 +377,7 @@ async function loadBook(entry, again = true) {
 }
 
 async function act(path) {
-  const entry = byKey.get(state.key);
+  const entry = byFile.get(state.key);
   if (!entry || !library(entry.lib)?.online) return;
   showError("");
   try {
@@ -347,10 +392,10 @@ async function act(path) {
 
 function drawSide() {
   const item = (name, count, on, change, mark) =>
-    el("button", { class: "item", "aria-current": on ? "true" : false, onclick: () => apply(change) },
+    el("button", { class: "item", "data-f": "lib " + change.lib, "aria-current": on ? "true" : false, onclick: () => apply(change) },
       el("span", {}, mark ? "○ " + name : name), el("span", { class: "count" }, String(count)));
   $("libs").replaceChildren(
-    item(t("allBooks"), entries.length, state.lib === null, { lib: null }),
+    item(t("allBooks"), entries.length, state.lib === null && state.author === null && state.series === null, { lib: null, author: null, series: null }),
     ...libraries.map((l) => item(l.name, l.count, state.lib === l.id, { lib: l.id }, !l.online)));
   for (const b of [$("authors-tab"), $("series-tab")]) b.setAttribute("aria-expanded", String(b.dataset.side === side));
   $("side-box").hidden = !side;
@@ -367,19 +412,22 @@ function drawNames() {
     .map((n) => {
       const on = authors ? state.author !== null && fold(state.author) === fold(n.name) : state.series === n.name;
       const change = authors ? { author: on ? null : n.name } : { series: on ? null : n.name };
-      return el("button", { class: "item", "aria-current": on ? "true" : false, onclick: () => apply(change) },
+      return el("button", { class: "item", "data-f": "name " + n.name, "aria-current": on ? "true" : false, onclick: () => apply(change) },
         el("span", {}, n.name || t("noAuthor")), el("span", { class: "count" }, String(n.count)));
     }));
 }
 
 async function refreshLibraries() {
   try {
-    const fresh = (await api("/api/libraries")).libraries;
-    const changed = JSON.stringify(fresh) !== JSON.stringify(libraries);
-    libraries = fresh;
-    if (!changed) return;
-    drawSide();
-    drawPanel();
+    const d = await api("/api/libraries");
+    if (d.stamp !== stamp) {
+      await loadList();
+      await refresh();
+      return;
+    }
+    const changed = JSON.stringify(d.libraries) !== JSON.stringify(libraries);
+    libraries = d.libraries;
+    if (changed) keepFocus(() => { drawSide(); drawPanel(); });
   } catch {
     // the "stopped" strip already says it
   }
@@ -422,7 +470,7 @@ function wire() {
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   const typing = e.target.matches("input, select");
-  if (e.key === "/" && !typing) {
+  if ((e.key === "/" || e.code === "Slash" && !e.shiftKey) && !typing) {
     $("q").focus();
     $("q").select();
   } else if (e.key === "Escape") {
@@ -440,7 +488,7 @@ function onKey(e) {
     if (e.key === "Enter") act("/api/open");
     else {
       const i = selectedIndex();
-      const to = moveIndex(i, e.key, columns(), shown.length);
+      const to = moveIndex(i, e.key, drawnColumns, shown.length);
       if (to === i) return;
       choose(to);
     }

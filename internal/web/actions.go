@@ -73,21 +73,21 @@ func (s *Server) libraryByID(id int64) (index.Library, bool, error) {
 	return index.Library{}, false, err
 }
 
-// insideLibrary resolves an indexed path to a regular file that really lies
-// under root: a link leading out of the library is not followed.
+// insideLibrary returns the path of an indexed file if it is a regular file
+// under root, reached without links: the scanner never indexes links, so one
+// met here replaced the indexed file after the fact.
 func insideLibrary(root, rel string) (string, bool) {
 	realRoot, err := filepath.EvalSymlinks(root)
-	if err != nil {
+	rel = filepath.FromSlash(rel)
+	if err != nil || !filepath.IsLocal(rel) {
 		return "", false
 	}
-	real, err := filepath.EvalSymlinks(library.FilePath(root, rel))
-	if err != nil {
-		return "", false
+	p := library.FilePath(realRoot, filepath.ToSlash(rel))
+	for d := filepath.Dir(p); d != realRoot; d = filepath.Dir(d) {
+		if fi, err := os.Lstat(d); err != nil || !fi.IsDir() {
+			return "", false
+		}
 	}
-	in, err := filepath.Rel(realRoot, real)
-	if err != nil || !filepath.IsLocal(in) {
-		return "", false
-	}
-	fi, err := os.Stat(real)
-	return real, err == nil && fi.Mode().IsRegular()
+	fi, err := os.Lstat(p)
+	return p, err == nil && fi.Mode().IsRegular()
 }

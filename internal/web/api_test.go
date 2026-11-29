@@ -136,7 +136,7 @@ func wantKeys(t *testing.T, what string, m any, want ...string) {
 func TestListShape(t *testing.T) {
 	x := newLib(t, antho, duoFB2, duoEPUB)
 	m := x.json(t, "/api/list", 200)
-	wantKeys(t, "list", m, "lang", "text", "libraries", "entries")
+	wantKeys(t, "list", m, "lang", "text", "libraries", "entries", "stamp")
 	if m["lang"] != "uk" {
 		t.Errorf("lang = %v", m["lang"])
 	}
@@ -173,7 +173,7 @@ func TestLibraries(t *testing.T) {
 	x := newLib(t, antho)
 	x.online = false
 	m := x.json(t, "/api/libraries", 200)
-	wantKeys(t, "libraries", m, "libraries")
+	wantKeys(t, "libraries", m, "libraries", "stamp")
 	if l := m["libraries"].([]any)[0].(map[string]any); l["online"] != false || l["count"] != 1.0 {
 		t.Errorf("library = %v", l)
 	}
@@ -236,7 +236,7 @@ func TestCoverVersions(t *testing.T) {
 func results(t *testing.T, x *lib, q string) (out []map[string]any) {
 	t.Helper()
 	m := x.json(t, "/api/search?"+q, 200)
-	wantKeys(t, "search", m, "results")
+	wantKeys(t, "search", m, "results", "stamp")
 	for _, r := range m["results"].([]any) {
 		wantKeys(t, "result", r, "key", "works")
 		out = append(out, r.(map[string]any))
@@ -368,11 +368,20 @@ func TestActionsStayInLibrary(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(x.root, "dir")); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(x.root, "run.command"), []byte("x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("run.command", filepath.Join(x.root, "inner.fb2")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("Д", filepath.Join(x.root, "innerdir")); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Mkdir(filepath.Join(x.root, "folder.fb2"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	var recs []index.BookRecord
-	rels := []string{"link.fb2", "dir/secret.fb2", "folder.fb2", "../" + filepath.Base(outside) + "/secret.fb2"}
+	rels := []string{"inner.fb2", "innerdir/Дві.fb2", "link.fb2", "dir/secret.fb2", "folder.fb2", "../" + filepath.Base(outside) + "/secret.fb2"}
 	for _, r := range rels {
 		recs = append(recs, index.BookRecord{RelPath: r, Format: "fb2", Title: "t", Works: []index.WorkRecord{{Title: "t"}}})
 	}
@@ -472,4 +481,32 @@ func TestRequestsDuringUpdate(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+func TestStamp(t *testing.T) {
+	x := newLib(t, duoEPUB)
+	stamps := func() (out []string) {
+		for _, p := range []string{"/api/list", "/api/libraries", "/api/search?q=x", "/api/search?q="} {
+			out = append(out, x.json(t, p, 200)["stamp"].(string))
+		}
+		return out
+	}
+	was := stamps()
+	for _, s := range append(was, stamps()...) {
+		if s == "" || s != was[0] {
+			t.Fatalf("stamps differ without a change: %q", was)
+		}
+	}
+	x.online = false // a disk is not the index
+	if now := stamps(); now[0] != was[0] {
+		t.Error("the stamp changed with a disk")
+	}
+	x.put(t, duoFB2)
+	added := stamps()
+	if _, err := x.st.AddLibrary("Порожня", "V2", "D2", "r"); err != nil {
+		t.Fatal(err)
+	}
+	if lib := stamps(); added[0] == was[0] || lib[0] == added[0] || slices.Contains(lib, added[0]) {
+		t.Errorf("stamps: %s, after a book %s, after a library %s", was[0], added[0], lib[0])
+	}
 }

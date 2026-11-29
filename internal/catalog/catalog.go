@@ -30,6 +30,15 @@ type Entry struct {
 	AnnotationFrom                 Key // "" if no file has an annotation
 }
 
+// Stamp changes whenever the set of entries does.
+func Stamp(entries []Entry) string {
+	var b strings.Builder
+	for _, e := range entries {
+		b.WriteString(string(e.Key) + " " + e.Version + "\n")
+	}
+	return digest(b.String())
+}
+
 type groupKey struct {
 	lib  int64
 	path string

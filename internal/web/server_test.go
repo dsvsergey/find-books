@@ -173,6 +173,14 @@ func TestHeaders(t *testing.T) {
 	}
 }
 
+func TestForbiddenSaysWhatToDo(t *testing.T) {
+	e := newEnv(t, Deps{})
+	w := e.do("GET", "/", "", noCookie)
+	if !strings.Contains(w.Body.String(), "findbooks web") || w.Header().Get("Content-Type") != "text/plain; charset=utf-8" {
+		t.Errorf("403: %v %q", w.Header(), w.Body)
+	}
+}
+
 func TestMethods(t *testing.T) {
 	e := newEnv(t, Deps{})
 	if w := e.do("POST", "/", "", e.origin); w.Code != 405 {

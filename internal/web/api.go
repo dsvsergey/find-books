@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -121,6 +122,19 @@ func (s *Server) libraryList(entries []catalog.Entry) ([]jsonLibrary, error) {
 	return out, nil
 }
 
+// stamp tells the page whether its list is still what the index holds.
+func (s *Server) stamp(entries []catalog.Entry) (string, error) {
+	libs, err := s.d.Store.Libraries()
+	if err != nil {
+		return "", err
+	}
+	out := catalog.Stamp(entries)
+	for _, l := range libs {
+		out += fmt.Sprintf("-%d%s", l.ID, l.Name)
+	}
+	return out, nil
+}
+
 func (s *Server) list(w http.ResponseWriter, _ *http.Request) {
 	entries, err := s.entries()
 	if err != nil {
@@ -128,6 +142,11 @@ func (s *Server) list(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	libs, err := s.libraryList(entries)
+	if err != nil {
+		replyFailure(w, err)
+		return
+	}
+	stamp, err := s.stamp(entries)
 	if err != nil {
 		replyFailure(w, err)
 		return
@@ -152,19 +171,26 @@ func (s *Server) list(w http.ResponseWriter, _ *http.Request) {
 		}
 		out = append(out, j)
 	}
-	reply(w, http.StatusOK, map[string]any{"lang": lang, "text": pageText(), "libraries": libs, "entries": out})
+	reply(w, http.StatusOK, map[string]any{"lang": lang, "text": pageText(), "libraries": libs, "entries": out, "stamp": stamp})
 }
 
 func (s *Server) libraries(w http.ResponseWriter, _ *http.Request) {
 	entries, err := s.entries()
-	if err == nil {
-		var libs []jsonLibrary
-		if libs, err = s.libraryList(entries); err == nil {
-			reply(w, http.StatusOK, map[string]any{"libraries": libs})
-			return
-		}
+	if err != nil {
+		replyFailure(w, err)
+		return
 	}
-	replyFailure(w, err)
+	libs, err := s.libraryList(entries)
+	if err != nil {
+		replyFailure(w, err)
+		return
+	}
+	stamp, err := s.stamp(entries)
+	if err != nil {
+		replyFailure(w, err)
+		return
+	}
+	reply(w, http.StatusOK, map[string]any{"libraries": libs, "stamp": stamp})
 }
 
 // withFile calls fn for the file k names. A running update may replace the
@@ -277,16 +303,21 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	}
 	text := r.URL.Query().Get("q")
 	out := []found{}
-	if strings.TrimSpace(text) == "" {
-		reply(w, http.StatusOK, map[string]any{"results": out})
-		return
-	}
 	files, err := s.d.Store.BookFiles()
 	if err != nil {
 		replyFailure(w, err)
 		return
 	}
 	entries := catalog.Build(files)
+	stamp, err := s.stamp(entries)
+	if err != nil {
+		replyFailure(w, err)
+		return
+	}
+	if strings.TrimSpace(text) == "" {
+		reply(w, http.StatusOK, map[string]any{"results": out, "stamp": stamp})
+		return
+	}
 	byFile := make(map[catalog.Key]*catalog.Entry, len(files))
 	for i := range entries {
 		if e := &entries[i]; match(*e) {
@@ -321,5 +352,5 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 			out[i].Works = append(out[i].Works, foundWork{h.WorkOrd, h.Title})
 		}
 	}
-	reply(w, http.StatusOK, map[string]any{"results": out})
+	reply(w, http.StatusOK, map[string]any{"results": out, "stamp": stamp})
 }
