@@ -16,7 +16,7 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
 // enterPage follows a link with the key. The cookie is SameSite=Strict, so a
 // redirect out of another site's link would not carry it; a page of our own
 // that moves on does.
-const enterPage = `<!doctype html><meta charset="utf-8"><title>findbooks</title><meta http-equiv="refresh" content="0;url=/">`
+const enterPage = `<!doctype html><meta charset="utf-8"><title>findbooks</title><link rel="icon" href="/icon.svg"><meta http-equiv="refresh" content="0;url=/">`
 
 const maxBody = 64 << 10
 

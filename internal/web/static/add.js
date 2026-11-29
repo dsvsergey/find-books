@@ -1,5 +1,5 @@
 // Adding books: dropped or chosen files, the Downloads list, jobs.
-import { formatSize, sortDownloads } from "./logic.js";
+import { formatSize, isBook, sortDownloads } from "./logic.js";
 
 const POLL = 400;
 const AT_ONCE = 4; // uploads
@@ -110,7 +110,8 @@ export function setupAdding(page) {
     $("select-new").disabled = !items.some(isNew);
   }
 
-  const isNew = (i) => !i.copy && !i.error && !i.checking;
+  // documents are never taken without being ticked one by one
+  const isNew = (i) => isBook(i) && !i.copy && !i.error && !i.checking;
 
   function line(i) {
     const box = el("input", { type: "checkbox", "data-f": "download " + i.id, checked: selected.has(i.id), disabled: Boolean(i.error),

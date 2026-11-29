@@ -132,8 +132,11 @@ export function moveIndex(i, key, cols, count) {
 
 export const pickFile = (entry, fileKey) => entry.files.find((f) => f.key === fileKey) || entry.files[0];
 
+// isBook tells e-books from documents, which are seldom books.
+export const isBook = (d) => ["fb2", "epub", "mobi", "djvu"].includes(d.format);
+
 export function sortDownloads(items) {
-  const rank = (d) => (d.error ? 2 : d.copy ? 1 : 0);
+  const rank = (d) => (d.error ? 3 : d.copy ? 2 : isBook(d) || d.checking ? 0 : 1);
   return items.toSorted((a, b) => rank(a) - rank(b));
 }
 

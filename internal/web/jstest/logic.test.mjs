@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authorList, filterEntries, fold, formatSize, sortDownloads, formatHash, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "../static/logic.js";
+import { authorList, filterEntries, fold, formatSize, isBook, sortDownloads, formatHash, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "../static/logic.js";
 
 let n = 0;
 const e = (o) => ({ key: "k" + n++, lib: 1, title: "", authors: [], series: "", num: "", year: "", files: [], ...o });
@@ -110,10 +110,12 @@ test("just added: a filter that is not kept in the address", () => {
   assert.equal(formatHash({ ...base, only }), "");
 });
 
-test("downloads: new ones first, copies and errors after, order kept", () => {
-  const d = (id, copy, error = "") => ({ id, copy, error });
-  const l = [d("copy", {}), d("new1", null), d("bad", null, "x"), d("new2", null), d("copy2", {})];
-  assert.deepEqual(sortDownloads(l).map((x) => x.id), ["new1", "new2", "copy", "copy2", "bad"]);
+test("downloads: books, documents, copies, errors; order kept", () => {
+  const d = (id, format, copy = null, error = "") => ({ id, format, copy, error, checking: false });
+  const l = [d("copy", "fb2", {}), d("paper", "pdf"), d("new1", "fb2"), d("bad", "", null, "x"), d("new2", "epub"), d("txt", "txt")];
+  assert.deepEqual(sortDownloads(l).map((x) => x.id), ["new1", "new2", "paper", "txt", "copy", "bad"]);
+  for (const f of ["fb2", "epub", "mobi", "djvu"]) assert.ok(isBook({ format: f }), f);
+  for (const f of ["pdf", "txt", "rtf", "doc", "docx", ""]) assert.ok(!isBook({ format: f }), f);
 });
 
 test("sizes", () => {

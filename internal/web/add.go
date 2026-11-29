@@ -34,7 +34,7 @@ var (
 
 const (
 	uploadsAtOnce = 4
-	checksAtOnce  = 2
+	checksAtOnce  = 4
 	oldTemp       = 24 * time.Hour
 )
 
@@ -64,6 +64,7 @@ type download struct {
 	cand     intake.Candidate
 	match    intake.Match
 	err      string
+	noBook   bool // an archive without one
 }
 
 func newAdding() *adding {
@@ -309,6 +310,8 @@ func (s *Server) downloadsRoute(w http.ResponseWriter, r *http.Request) {
 		checking = checking || c.checking
 		if c.match.Exact {
 			hidden++
+		}
+		if c.match.Exact || c.noBook {
 			continue
 		}
 		items = append(items, jsonDownload{c.item.ID, c.item.Name, c.cand.Title, append([]string{}, c.cand.Authors...), c.cand.Format,
@@ -376,6 +379,7 @@ func (a *adding) check(ctx context.Context, d *download) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	d.cand, d.match, d.checking = cand, match, false
+	d.noBook = errors.Is(err, intake.ErrNoBook)
 	if err != nil {
 		d.err = why(err)
 	}

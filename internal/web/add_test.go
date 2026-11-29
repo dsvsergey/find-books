@@ -359,6 +359,13 @@ func TestAddFromDownloads(t *testing.T) {
 	orig := h.download("one.fb2", book, time.Hour)
 	changed := h.download("two.fb2", fb2Book("Друга", "В Г"), 2*time.Hour)
 	h.download("bad.zip", []byte("x"), 3*time.Hour)
+	var z bytes.Buffer
+	zw := zip.NewWriter(&z)
+	if _, err := zw.Create("photo.jpg"); err != nil {
+		t.Fatal(err)
+	}
+	zw.Close()
+	h.download("photos.zip", z.Bytes(), 30*time.Minute) // no book: not listed
 	before, _ := os.Stat(orig)
 	l := h.downloads()
 	if len(l.Items) != 3 || l.Hidden != 0 || l.Items[0].Title != "Т" || l.Items[0].Authors[0] != "А Б" || l.Items[0].Format != "fb2" || l.Items[0].Size != int64(len(book)) ||
