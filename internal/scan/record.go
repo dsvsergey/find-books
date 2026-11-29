@@ -1,7 +1,9 @@
 package scan
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"path"
 	"strings"
 
@@ -18,6 +20,18 @@ import (
 // next scan sees a size mismatch and retries it (e.g. after a transient
 // read error or permission problem).
 const failedSize = -1
+
+// unreadMark starts the stored stamp of a sidecar that could not be read. No
+// real stamp starts with it, so the next scan retries. A sidecar with bad
+// content keeps its real stamp: reading it again would not help.
+const unreadMark = "!"
+
+// isReadError reports a failure to open or read a file, as opposed to bad
+// content.
+func isReadError(err error) bool {
+	var pathErr *fs.PathError
+	return errors.As(err, &pathErr)
+}
 
 // bookData is what a book file says about itself; empty fields mean "not
 // stated".
@@ -51,7 +65,11 @@ func buildRecord(j job) (index.BookRecord, []error) {
 		errs = append(errs, err)
 	}
 	if side.OPFErr != nil {
-		errs = append(errs, side.OPFErr)
+		errs = append(errs, fmt.Errorf("metadata.opf: %w", side.OPFErr))
+	}
+	stamp := j.side.Stamp
+	if isReadError(side.OPFErr) || isReadError(side.CoverErr) {
+		stamp = unreadMark + stamp
 	}
 	calibre := side.Package
 	if calibre == nil {
@@ -60,7 +78,7 @@ func buildRecord(j job) (index.BookRecord, []error) {
 	// Scaled before the book is read, so that one original is held at a time.
 	thumb, err := thumbnail(side.Cover, side.CoverErr)
 	if err != nil {
-		errs = append(errs, err)
+		errs = append(errs, fmt.Errorf("cover.jpg: %w", err))
 	}
 	side.Cover = nil
 
@@ -72,12 +90,12 @@ func buildRecord(j job) (index.BookRecord, []error) {
 	}
 	if thumb == nil {
 		if thumb, err = thumbnail(file.cover, file.coverErr); err != nil {
-			errs = append(errs, err)
+			errs = append(errs, fmt.Errorf("embedded cover: %w", err))
 		}
 	}
 
 	rec := index.BookRecord{
-		RelPath: j.rel, Format: j.format, Size: size, MTime: j.mtime, Sidecar: j.side.Stamp,
+		RelPath: j.rel, Format: j.format, Size: size, MTime: j.mtime, Sidecar: stamp,
 		Title:        firstOf(calibre.Title, file.title, stem),
 		Authors:      firstOf(joinList(calibre.Authors), file.authors),
 		Year:         firstOf(calibre.Year, file.year),

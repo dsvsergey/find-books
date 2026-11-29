@@ -334,5 +334,5 @@ func jobStatus(d jobDoneMsg) string {
 }
 
 func reportLine(r scan.Report) string {
-	return i18n.T(i18n.KeyReportLine, r.Added, r.Updated, r.Removed, r.Unchanged, len(r.Errors))
+	return i18n.T(i18n.KeyReportLine, r.Added, r.Updated, r.Removed, r.Unchanged, r.ProblemFiles())
 }

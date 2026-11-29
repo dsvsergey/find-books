@@ -62,7 +62,7 @@ func runScan(cmd *cobra.Command, st *index.Store, lib index.Library, root string
 	bar.Done()
 	fmt.Fprint(errOut, i18n.T(i18n.KeyScanReport, rep.Added, rep.Updated, rep.Removed, rep.Unchanged)+"\n")
 	if n := len(rep.Errors); n > 0 {
-		fmt.Fprint(errOut, i18n.T(i18n.KeyProblemFiles, n)+"\n")
+		fmt.Fprint(errOut, i18n.T(i18n.KeyProblemFiles, rep.ProblemFiles())+"\n")
 		for i, e := range rep.Errors {
 			if i == maxReportedErrors {
 				fmt.Fprint(errOut, i18n.T(i18n.KeyAndMore, n-i)+"\n")

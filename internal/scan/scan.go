@@ -30,7 +30,19 @@ type Report struct {
 	Errors                             []FileError
 }
 
-const batchSize = 200
+// ProblemFiles returns the number of files in Errors; one file may have
+// several errors.
+func (r Report) ProblemFiles() int {
+	files := map[string]bool{}
+	for _, e := range r.Errors {
+		files[e.RelPath] = true
+	}
+	return len(files)
+}
+
+// batchSize is the number of books written at once; a variable so tests can
+// shrink it.
+var batchSize = 200
 
 var formats = map[string]string{
 	".fb2": "fb2", ".pdf": "pdf", ".djvu": "djvu", ".djv": "djvu", ".doc": "doc",
@@ -77,7 +89,9 @@ type result struct {
 // new and changed files (by size, mtime and Calibre sidecar) are parsed in
 // parallel and written in batches, vanished files are deleted. Unreadable
 // files are indexed by sidecar or file name and listed in Report.Errors, as
-// are bad covers and sidecars.
+// are bad covers and sidecars. When root becomes unavailable during the scan,
+// what is not written yet is dropped and Run fails, so that the next scan
+// does it again.
 func Run(ctx context.Context, st *index.Store, libraryID int64, root string, onProgress func(Progress)) (Report, error) {
 	var rep Report
 	stored, err := st.Files(libraryID)
@@ -90,14 +104,15 @@ func Run(ctx context.Context, st *index.Store, libraryID int64, root string, onP
 	}
 	// Indexed by another version of the extraction: re-parse everything.
 	force := ver != extract.Version
+	start := rootID(root)
 	jobs, seen, failed, err := collect(ctx, root, stored, force, &rep)
 	if err != nil {
 		return rep, err
 	}
 	// A root that vanished mid-walk (disk ejected) would make every book look
 	// deleted; refuse to touch the index instead.
-	if err := statRoot(root); err != nil {
-		return rep, fmt.Errorf("%s: %w", i18n.T(i18n.KeyLibraryFolderUnavailable), err)
+	if err := checkRoot(root, start); err != nil {
+		return rep, err
 	}
 	del := deletions(stored, seen, failed)
 	rep.Removed = len(del)
@@ -107,7 +122,13 @@ func Run(ctx context.Context, st *index.Store, libraryID int64, root string, onP
 	results := parseAll(ctx, jobs)
 
 	batch := make([]index.BookRecord, 0, batchSize)
+	// Books read after the root vanished look broken, so the root is checked
+	// after reading a batch and before writing it - also when there is nothing
+	// to write, because success marks the library as scanned.
 	flush := func() error {
+		if err := checkRoot(root, start); err != nil {
+			return err
+		}
 		if len(batch) == 0 && len(del) == 0 {
 			return nil
 		}
@@ -157,6 +178,32 @@ var statRoot = defaultStatRoot
 func defaultStatRoot(root string) error {
 	_, err := os.Stat(root)
 	return err
+}
+
+// rootID returns the identity of the root folder, nil if it cannot be read.
+func rootID(root string) os.FileInfo {
+	fi, err := os.Stat(root)
+	if err != nil {
+		return nil // the walk reports it
+	}
+	os.SameFile(fi, fi) // makes Windows read the file ID now, not on first use
+	return fi
+}
+
+// checkRoot fails unless root is still the folder start was taken from: an
+// ejected disk may leave an empty mount point behind.
+func checkRoot(root string, start os.FileInfo) error {
+	err := statRoot(root)
+	if err == nil {
+		var now os.FileInfo
+		if now, err = os.Stat(root); err == nil && !os.SameFile(start, now) {
+			err = &fs.PathError{Op: "stat", Path: root, Err: fs.ErrNotExist}
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", i18n.T(i18n.KeyLibraryFolderUnavailable), err)
+	}
+	return nil
 }
 
 // deletions returns the IDs of stored books that were not seen in the walk,

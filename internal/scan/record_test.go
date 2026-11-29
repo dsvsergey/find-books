@@ -6,8 +6,10 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"image"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -187,16 +189,16 @@ func TestBuildRecordCover(t *testing.T) {
 	}{
 		{name: "fb2", file: "a.fb2", data: withFile, wantW: 30, wantH: 50},
 		{name: "epub", file: "a.epub", data: epubDoc(t, epubCoverMeta, fileCover), wantW: 30, wantH: 50},
-		{name: "epub cover not in archive", file: "a.epub", data: noOPFCover, wantErr: []string{"not in archive"}},
-		{name: "bad base64", file: "a.fb2", data: badB64, wantErr: []string{"illegal base64"}},
-		{name: "bad image", file: "a.fb2", data: badImage, wantErr: []string{"unknown format"}},
+		{name: "epub cover not in archive", file: "a.epub", data: noOPFCover, wantErr: []string{"embedded cover: "}},
+		{name: "bad base64", file: "a.fb2", data: badB64, wantErr: []string{"embedded cover: illegal base64"}},
+		{name: "bad image", file: "a.fb2", data: badImage, wantErr: []string{"embedded cover: cover: image: unknown format"}},
 		{name: "sidecar wins", file: "a.fb2", data: withFile, withOPF: true, side: sideCover, wantW: 40, wantH: 60},
 		{name: "sidecar without cover", file: "a.fb2", data: withFile, withOPF: true, wantW: 30, wantH: 50},
 		{name: "sidecar hides a bad file cover", file: "a.fb2", data: badB64, withOPF: true, side: sideCover, wantW: 40, wantH: 60},
-		{name: "bad sidecar cover", file: "a.fb2", data: withFile, withOPF: true, side: bad, wantW: 30, wantH: 50, wantErr: []string{"unknown format"}},
-		{name: "empty sidecar cover", file: "a.fb2", data: withFile, withOPF: true, side: []byte{}, wantW: 30, wantH: 50, wantErr: []string{"unknown format"}},
-		{name: "both covers bad", file: "a.fb2", data: badB64, withOPF: true, side: bad, wantErr: []string{"unknown format", "illegal base64"}},
-		{name: "bad OPF keeps its cover", file: "a.fb2", data: withFile, withOPF: true, badOPF: true, side: sideCover, wantW: 40, wantH: 60, wantErr: []string{"no <package>"}},
+		{name: "bad sidecar cover", file: "a.fb2", data: withFile, withOPF: true, side: bad, wantW: 30, wantH: 50, wantErr: []string{"cover.jpg: cover: image: unknown format"}},
+		{name: "empty sidecar cover", file: "a.fb2", data: withFile, withOPF: true, side: []byte{}, wantW: 30, wantH: 50, wantErr: []string{"cover.jpg: cover: image: unknown format"}},
+		{name: "both covers bad", file: "a.fb2", data: badB64, withOPF: true, side: bad, wantErr: []string{"cover.jpg: cover: image: unknown format", "embedded cover: illegal base64"}},
+		{name: "bad OPF keeps its cover", file: "a.fb2", data: withFile, withOPF: true, badOPF: true, side: sideCover, wantW: 40, wantH: 60, wantErr: []string{"metadata.opf: opf: no <package>"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var o []byte
@@ -228,14 +230,14 @@ func TestBuildRecordCover(t *testing.T) {
 	}
 }
 
-// wantErrs checks that errs has exactly one error per substring, in order.
-func wantErrs(t *testing.T, errs []error, subs ...string) {
+// wantErrs checks that errs has exactly one error per prefix, in order.
+func wantErrs(t *testing.T, errs []error, prefixes ...string) {
 	t.Helper()
-	if len(errs) != len(subs) {
-		t.Fatalf("errors = %v, want %q", errs, subs)
+	if len(errs) != len(prefixes) {
+		t.Fatalf("errors = %v, want %q", errs, prefixes)
 	}
-	for i, s := range subs {
-		if !strings.Contains(errs[i].Error(), s) {
+	for i, s := range prefixes {
+		if !strings.HasPrefix(errs[i].Error(), s) {
 			t.Errorf("error %d = %v, want %q", i, errs[i], s)
 		}
 	}
@@ -253,6 +255,39 @@ func TestBuildRecordUnreadableSidecarCover(t *testing.T) {
 	}
 	if rec.Title != "Каліброва" || rec.Cover == nil || rec.Cover.Width != 30 {
 		t.Fatalf("record = %+v", rec)
+	}
+}
+
+// Only a read error leaves a stamp that the next scan does not match.
+func TestBuildRecordSidecarStamp(t *testing.T) {
+	readErr := &fs.PathError{Op: "read", Path: "x", Err: errors.New("input/output error")}
+	old := loadSidecar
+	t.Cleanup(func() { loadSidecar = old })
+	for _, name := range []string{"a.mobi", "a.fb2"} {
+		for _, tc := range []struct {
+			name  string
+			data  sidecar.Data
+			retry bool
+		}{
+			{"fine", sidecar.Data{}, false},
+			{"OPF read error", sidecar.Data{OPFErr: fmt.Errorf("opf: %w", readErr)}, true},
+			{"cover read error", sidecar.Data{CoverErr: readErr}, true},
+			{"OPF malformed", sidecar.Data{OPFErr: errors.New("opf: no <package> root element")}, false},
+			{"OPF too large", sidecar.Data{OPFErr: fmt.Errorf("opf: %w", opf.ErrTooLarge)}, false},
+			{"cover malformed", sidecar.Data{Cover: []byte("not an image")}, false},
+			{"cover too large", sidecar.Data{CoverErr: fmt.Errorf("sidecar: cover: %w", opf.ErrTooLarge)}, false},
+		} {
+			loadSidecar = func(sidecar.Ref) sidecar.Data { return tc.data }
+			j := bookJob(t, name, fb2Doc(fileInfo, ""), opfDoc(calibreInfo), nil)
+			rec, _ := buildRecord(j)
+			want := j.side.Stamp
+			if tc.retry {
+				want = "!" + want
+			}
+			if rec.Sidecar != want || rec.Size != j.size {
+				t.Errorf("%s, %s: stamp %q, size %d; want %q, %d", name, tc.name, rec.Sidecar, rec.Size, want, j.size)
+			}
+		}
 	}
 }
 
@@ -529,11 +564,11 @@ func TestRunBadCover(t *testing.T) {
 		switch e.RelPath {
 		case "bad64.fb2":
 			var corrupt base64.CorruptInputError
-			if !errors.As(e.Err, &corrupt) {
+			if !errors.As(e.Err, &corrupt) || !strings.HasPrefix(e.Err.Error(), "embedded cover: ") {
 				t.Errorf("bad64.fb2: %v", e.Err)
 			}
 		default:
-			if _, want := opf.Parse(strings.NewReader("<html/>")); e.Err.Error() != want.Error() {
+			if _, want := opf.Parse(strings.NewReader("<html/>")); e.Err.Error() != "metadata.opf: "+want.Error() {
 				t.Errorf("%s: %v, want %v", e.RelPath, e.Err, want)
 			}
 		}
