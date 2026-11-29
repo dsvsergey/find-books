@@ -202,6 +202,11 @@ var catalogEN = map[Key]string{
 	KeyPageStaleLibrary:    "Indexed by an older version, without covers: %s",
 	KeyPageReread:          "Read anew",
 
+	KeyPhoneDownload: "Download",
+	KeyPhoneKB:       "%d KB",
+	KeyPhoneMB:       "%s MB",
+	KeyPhoneHint:     "Once downloaded, open the file in your reading app.",
+
 	KeyFlagNoScan: "do not update the libraries at start",
 
 	KeyPageCanceled:     "canceled",

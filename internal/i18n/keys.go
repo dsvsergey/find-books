@@ -209,5 +209,10 @@ const (
 	KeyPageStaleLibrary
 	KeyPageReread
 
+	KeyPhoneDownload
+	KeyPhoneKB
+	KeyPhoneMB
+	KeyPhoneHint
+
 	keyCount
 )

@@ -202,6 +202,11 @@ var catalogUK = map[Key]string{
 	KeyPageStaleLibrary:    "Проіндексовано старою версією, без обкладинок: %s",
 	KeyPageReread:          "Перечитати",
 
+	KeyPhoneDownload: "Завантажити",
+	KeyPhoneKB:       "%d КБ",
+	KeyPhoneMB:       "%s МБ",
+	KeyPhoneHint:     "Після завантаження відкрийте файл у застосунку для читання.",
+
 	KeyFlagNoScan: "не оновлювати бібліотеки під час запуску",
 
 	KeyPageCanceled:     "Скасовано",
