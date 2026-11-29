@@ -1,0 +1,982 @@
+{
+  "cmd/findbooks/main.go": {
+    "mtime": 1790694909.1204338,
+    "ast_hash": "e3f2b914a5467b68afd48dc02f2bd0d5",
+    "semantic_hash": ""
+  },
+  "go.mod": {
+    "mtime": 1795975322.176964,
+    "ast_hash": "cdc5a72f9913b119f536f973bc2583bf",
+    "semantic_hash": ""
+  },
+  "internal/cli/add.go": {
+    "mtime": 1790706583.7900743,
+    "ast_hash": "bf799cc0d8738517a163a145afbd4176",
+    "semantic_hash": ""
+  },
+  "internal/cli/cli_test.go": {
+    "mtime": 1790694909.1650085,
+    "ast_hash": "68167738b04d94cadea1e488df1f3dd6",
+    "semantic_hash": ""
+  },
+  "internal/cli/list.go": {
+    "mtime": 1790706583.7914798,
+    "ast_hash": "825a694963b06e55fe4cc092f39b52ca",
+    "semantic_hash": ""
+  },
+  "internal/cli/progress.go": {
+    "mtime": 1795975322.2543766,
+    "ast_hash": "76e8d63f5fbe72d6a64e785426f0f70f",
+    "semantic_hash": ""
+  },
+  "internal/cli/remove.go": {
+    "mtime": 1790706583.7923093,
+    "ast_hash": "36a93adb9f0aa521eb7ba3198f3f70bf",
+    "semantic_hash": ""
+  },
+  "internal/cli/root.go": {
+    "mtime": 1795975322.25525,
+    "ast_hash": "b6ef71b73f3f629d41db7229cc4ec5a2",
+    "semantic_hash": ""
+  },
+  "internal/cli/search.go": {
+    "mtime": 1790706583.7928672,
+    "ast_hash": "cc40b0cfeb77083756f0169361473bf4",
+    "semantic_hash": ""
+  },
+  "internal/cli/update.go": {
+    "mtime": 1790706583.7931192,
+    "ast_hash": "e1fa4a599c1f66becfda4948fab203b3",
+    "semantic_hash": ""
+  },
+  "internal/extract/extract.go": {
+    "mtime": 1795975322.258046,
+    "ast_hash": "5b308af64949453bd4501005309e4f46",
+    "semantic_hash": ""
+  },
+  "internal/extract/extract_test.go": {
+    "mtime": 1790715779.8926747,
+    "ast_hash": "10b23b6b1951f9a2cf263439684732a2",
+    "semantic_hash": ""
+  },
+  "internal/fb2/fb2.go": {
+    "mtime": 1795975322.2585325,
+    "ast_hash": "f5c4dc1fb2db09610a85704b32f5fcef",
+    "semantic_hash": ""
+  },
+  "internal/fb2/fb2_test.go": {
+    "mtime": 1790694909.167996,
+    "ast_hash": "529bd8c8fbf9ecd29845594bd6bf8f8e",
+    "semantic_hash": ""
+  },
+  "internal/fb2/file.go": {
+    "mtime": 1795975322.2588828,
+    "ast_hash": "a1779834e97227371a87b3afa0ec3a7c",
+    "semantic_hash": ""
+  },
+  "internal/index/books.go": {
+    "mtime": 1795975322.2614288,
+    "ast_hash": "0c6d97a4e972496f9a2658cf81f2f74c",
+    "semantic_hash": ""
+  },
+  "internal/index/schema.go": {
+    "mtime": 1795975322.263724,
+    "ast_hash": "884ccea4667250a0d75051bff9186d17",
+    "semantic_hash": ""
+  },
+  "internal/index/search.go": {
+    "mtime": 1795975322.2640195,
+    "ast_hash": "444cf5ba60610b10a31cbc47c8e55e56",
+    "semantic_hash": ""
+  },
+  "internal/index/search_test.go": {
+    "mtime": 1795975322.2643573,
+    "ast_hash": "b8361fc3a8b47341f22d2cd8a1c19c6b",
+    "semantic_hash": ""
+  },
+  "internal/index/store.go": {
+    "mtime": 1795975322.2648923,
+    "ast_hash": "76d8b52009a1cd20473af0e13f70cd89",
+    "semantic_hash": ""
+  },
+  "internal/index/store_test.go": {
+    "mtime": 1795975322.265223,
+    "ast_hash": "9668889b001ff472a523d37482e8cd5d",
+    "semantic_hash": ""
+  },
+  "internal/library/library.go": {
+    "mtime": 1790706583.7969098,
+    "ast_hash": "31104ddc12ace2abdf21361b6817b6de",
+    "semantic_hash": ""
+  },
+  "internal/library/library_test.go": {
+    "mtime": 1790694909.1730394,
+    "ast_hash": "96e894d54bab7d41a84de39f565c0393",
+    "semantic_hash": ""
+  },
+  "internal/platform/platform.go": {
+    "mtime": 1795980810.4237795,
+    "ast_hash": "23098761cf7ec8b377ee768ac8110dff",
+    "semantic_hash": ""
+  },
+  "internal/platform/platform_darwin.go": {
+    "mtime": 1790694909.1739423,
+    "ast_hash": "a0076dda53a5879a84a82b19d7b96703",
+    "semantic_hash": ""
+  },
+  "internal/platform/platform_darwin_test.go": {
+    "mtime": 1790694909.1741846,
+    "ast_hash": "94cb5cc11d4bd8e96aa8d85706501aad",
+    "semantic_hash": ""
+  },
+  "internal/platform/platform_linux.go": {
+    "mtime": 1790694909.174401,
+    "ast_hash": "5356b8ea44606237f01658064cf56702",
+    "semantic_hash": ""
+  },
+  "internal/platform/platform_test.go": {
+    "mtime": 1790694909.1746063,
+    "ast_hash": "879a7608bbc8ea7e622fc2725e8708b1",
+    "semantic_hash": ""
+  },
+  "internal/platform/platform_windows.go": {
+    "mtime": 1790694909.1747935,
+    "ast_hash": "e39dcfc6c880c21b8048b3dcc3e5d51e",
+    "semantic_hash": ""
+  },
+  "internal/scan/scan.go": {
+    "mtime": 1795980765.9516997,
+    "ast_hash": "3d10cf4a4cde7aaa8557c64d960e7cfd",
+    "semantic_hash": ""
+  },
+  "internal/scan/scan_test.go": {
+    "mtime": 1795975322.2689273,
+    "ast_hash": "b6bfd47dab16d63176c8522db2241cf9",
+    "semantic_hash": ""
+  },
+  "internal/textnorm/textnorm.go": {
+    "mtime": 1790694909.1756234,
+    "ast_hash": "2540881c2245957a9d2d9395a3f6a927",
+    "semantic_hash": ""
+  },
+  "internal/textnorm/textnorm_test.go": {
+    "mtime": 1790694909.1758552,
+    "ast_hash": "3b92864affb735f0f36cb93a8d0686ac",
+    "semantic_hash": ""
+  },
+  "internal/tui/model.go": {
+    "mtime": 1795975322.2707133,
+    "ast_hash": "303502f510a4feffbc67947aed92adbb",
+    "semantic_hash": ""
+  },
+  "internal/tui/model_test.go": {
+    "mtime": 1790715779.900498,
+    "ast_hash": "1403d76f6006cc6759cc9db64e819a70",
+    "semantic_hash": ""
+  },
+  "internal/tui/run.go": {
+    "mtime": 1790715779.9020097,
+    "ast_hash": "e4d8c1e20f470cb33e84fccee6dedc25",
+    "semantic_hash": ""
+  },
+  "internal/tui/view.go": {
+    "mtime": 1790715779.9022725,
+    "ast_hash": "5886e2596270725abf2cf0afce8252bd",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1795981539.1267917,
+    "ast_hash": "1f070395af1627f86564fe4d92269008",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-09-29-findbooks.md": {
+    "mtime": 1790667127.0138896,
+    "ast_hash": "3db1d6495a293e1ae735048ddb6cf620",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-09-29-findbooks-design.md": {
+    "mtime": 1790665934.2741482,
+    "ast_hash": "ca674ce019634a71048fa83e006d3426",
+    "semantic_hash": ""
+  },
+  "internal/cli/main_test.go": {
+    "mtime": 1795981355.772172,
+    "ast_hash": "5837d80d5373e1acf11a816e472e7afb",
+    "semantic_hash": ""
+  },
+  "internal/library/main_test.go": {
+    "mtime": 1790694909.1733177,
+    "ast_hash": "ff08930150aae604f041cddeaee4152c",
+    "semantic_hash": ""
+  },
+  "internal/libman/libman.go": {
+    "mtime": 1790706583.7960474,
+    "ast_hash": "25ab2b88a166eadc3798952d98a0d2ce",
+    "semantic_hash": ""
+  },
+  "internal/libman/libman_test.go": {
+    "mtime": 1790706583.796311,
+    "ast_hash": "eaae5dafd13382aeb4d2fd7199095389",
+    "semantic_hash": ""
+  },
+  "internal/libman/main_test.go": {
+    "mtime": 1790706583.796708,
+    "ast_hash": "37f9d923090506c90469574c7beaf64f",
+    "semantic_hash": ""
+  },
+  "internal/tui/libraries.go": {
+    "mtime": 1795975322.2698252,
+    "ast_hash": "912609cddef69091ec2e7454b093f53f",
+    "semantic_hash": ""
+  },
+  "internal/tui/libraries_test.go": {
+    "mtime": 1795975322.270364,
+    "ast_hash": "7c5de4506b6c92048e22121cf8161883",
+    "semantic_hash": ""
+  },
+  "internal/tui/libraries_view.go": {
+    "mtime": 1790706583.798256,
+    "ast_hash": "2cb629657c4bee31db6195f28aba2fd9",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-09-29-libraries-screen.md": {
+    "mtime": 1790694909.1211247,
+    "ast_hash": "740c8f053105fe85864b402d0fa80a30",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-09-29-findbooks-libraries-screen-design.md": {
+    "mtime": 1790694909.1218045,
+    "ast_hash": "287975b2a7fd9e54cb1ea649899745a6",
+    "semantic_hash": ""
+  },
+  "internal/cli/config.go": {
+    "mtime": 1790706583.7903204,
+    "ast_hash": "401399398b0df64971df415aee006f0b",
+    "semantic_hash": ""
+  },
+  "internal/cli/lang.go": {
+    "mtime": 1790706583.7908828,
+    "ast_hash": "39597a09fae2c3f388b38cbf9afc2d91",
+    "semantic_hash": ""
+  },
+  "internal/cli/lang_test.go": {
+    "mtime": 1790706583.791196,
+    "ast_hash": "822e0caba9daca1de679fb285ccd03e9",
+    "semantic_hash": ""
+  },
+  "internal/config/config.go": {
+    "mtime": 1795980878.4868762,
+    "ast_hash": "45738beb14fd905e2f7b4943b30d3658",
+    "semantic_hash": ""
+  },
+  "internal/config/config_test.go": {
+    "mtime": 1790706583.7936618,
+    "ast_hash": "05ea2457a45268c3501f9f3efe4c0328",
+    "semantic_hash": ""
+  },
+  "internal/config/main_test.go": {
+    "mtime": 1790706583.793942,
+    "ast_hash": "7540fe695e87d5b9d882ab11363bdd32",
+    "semantic_hash": ""
+  },
+  "internal/i18n/catalog_en.go": {
+    "mtime": 1795982171.2872896,
+    "ast_hash": "9d130f9e69555e62a053df683a15e4b0",
+    "semantic_hash": ""
+  },
+  "internal/i18n/catalog_uk.go": {
+    "mtime": 1795982171.2875733,
+    "ast_hash": "790d089e100eb2220b6edfaf10a10d59",
+    "semantic_hash": ""
+  },
+  "internal/i18n/i18n.go": {
+    "mtime": 1790706583.794781,
+    "ast_hash": "3697c71945c3c5466ea5e17274a352ad",
+    "semantic_hash": ""
+  },
+  "internal/i18n/i18n_test.go": {
+    "mtime": 1795975322.260777,
+    "ast_hash": "d9935816e20ea71c2cc479176d2a53a6",
+    "semantic_hash": ""
+  },
+  "internal/i18n/keys.go": {
+    "mtime": 1795982171.2556756,
+    "ast_hash": "1c0257170cd7881a360841f2a021078e",
+    "semantic_hash": ""
+  },
+  "internal/index/main_test.go": {
+    "mtime": 1790706583.7954245,
+    "ast_hash": "4a732b3021456ac37c59152cb43e788e",
+    "semantic_hash": ""
+  },
+  "internal/scan/main_test.go": {
+    "mtime": 1790706583.7970638,
+    "ast_hash": "8c557ed6da3015786e51a79c2309ba9f",
+    "semantic_hash": ""
+  },
+  "internal/tui/lang_test.go": {
+    "mtime": 1790706583.7975671,
+    "ast_hash": "f79c54dd61290585cdb0b20e74da1900",
+    "semantic_hash": ""
+  },
+  "internal/tui/main_test.go": {
+    "mtime": 1790706583.7988071,
+    "ast_hash": "23dc0211fca678731d98b8e3f2a1cdf1",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-09-29-i18n.md": {
+    "mtime": 1790706583.7490625,
+    "ast_hash": "4f2c287c9e18f017207a453d8487be95",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-09-29-findbooks-i18n-design.md": {
+    "mtime": 1790706583.7494657,
+    "ast_hash": "711c2a150f83c8f5620241189ad6d5b5",
+    "semantic_hash": ""
+  },
+  "internal/cli/execute_test.go": {
+    "mtime": 1790706583.7906337,
+    "ast_hash": "a4038e006330cf7d53bcfc77548bfa73",
+    "semantic_hash": ""
+  },
+  "README.uk.md": {
+    "mtime": 1795981539.1276622,
+    "ast_hash": "6aa048a81fe0f5a0703af4ad3668cc96",
+    "semantic_hash": ""
+  },
+  "internal/fb2/text.go": {
+    "mtime": 1795975322.259673,
+    "ast_hash": "4fe0a0a0680f4e23d7eceb16f7fd9dbb",
+    "semantic_hash": ""
+  },
+  "internal/fb2/text_test.go": {
+    "mtime": 1790715779.8952801,
+    "ast_hash": "1301352a3e12620f6eb19a69a6e9c9ad",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-09-29-preview.md": {
+    "mtime": 1790715779.852703,
+    "ast_hash": "c217a715574a2446e6812344f7aef95e",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-09-29-findbooks-preview-design.md": {
+    "mtime": 1790715779.8531642,
+    "ast_hash": "d3917d94d44261e28fe931f6346f058a",
+    "semantic_hash": ""
+  },
+  "internal/preview/fb2.go": {
+    "mtime": 1790715779.8976138,
+    "ast_hash": "48ebddc79297fd49e0aae414407c2d0d",
+    "semantic_hash": ""
+  },
+  "internal/preview/preview.go": {
+    "mtime": 1790715779.897876,
+    "ast_hash": "1ff8853f2fc84bdaa270b778bea4bb53",
+    "semantic_hash": ""
+  },
+  "internal/preview/preview_test.go": {
+    "mtime": 1790715779.8981433,
+    "ast_hash": "435c4c80feb2ee9d1e1e23134130fd27",
+    "semantic_hash": ""
+  },
+  "internal/preview/txt.go": {
+    "mtime": 1790715779.8984723,
+    "ast_hash": "ac7f00be63277c6b3340ee407c0371e7",
+    "semantic_hash": ""
+  },
+  "internal/tui/preview.go": {
+    "mtime": 1790715779.9008625,
+    "ast_hash": "39139f8f45afd9d7551bc21f99144dc7",
+    "semantic_hash": ""
+  },
+  "internal/tui/preview_test.go": {
+    "mtime": 1790715779.9011612,
+    "ast_hash": "69db55443be5b455e117ce8faaa70bf4",
+    "semantic_hash": ""
+  },
+  "internal/tui/preview_view.go": {
+    "mtime": 1790715779.901406,
+    "ast_hash": "6bca4f9acb625f984c68da5f0cd7209e",
+    "semantic_hash": ""
+  },
+  "internal/tui/preview_view_test.go": {
+    "mtime": 1790715779.9017112,
+    "ast_hash": "aff64cee80a691cd02d3e14eff118c9a",
+    "semantic_hash": ""
+  },
+  "internal/cover/cover.go": {
+    "mtime": 1795975322.256175,
+    "ast_hash": "2adae05dc84e763c760700b61e31c1ac",
+    "semantic_hash": ""
+  },
+  "internal/cover/cover_test.go": {
+    "mtime": 1795975322.2564902,
+    "ast_hash": "5728ce870777b1eb6f9d6208e600d16a",
+    "semantic_hash": ""
+  },
+  "internal/epub/epub.go": {
+    "mtime": 1795975322.257354,
+    "ast_hash": "cee5f827df367abac88535a88066a45c",
+    "semantic_hash": ""
+  },
+  "internal/epub/epub_test.go": {
+    "mtime": 1795975322.2576244,
+    "ast_hash": "14d2fced80ae7daf3405f977127e9931",
+    "semantic_hash": ""
+  },
+  "internal/fb2/meta.go": {
+    "mtime": 1795975322.2591653,
+    "ast_hash": "90c667ae327811ca22b9d4987f8b4d71",
+    "semantic_hash": ""
+  },
+  "internal/fb2/meta_test.go": {
+    "mtime": 1795975322.2593873,
+    "ast_hash": "15483ec5059ecfc490ce79defa80dcd5",
+    "semantic_hash": ""
+  },
+  "internal/index/meta.go": {
+    "mtime": 1795975322.26244,
+    "ast_hash": "e64e79e1293b7d096ea46b1df82bbfc9",
+    "semantic_hash": ""
+  },
+  "internal/index/meta_test.go": {
+    "mtime": 1795975322.2628715,
+    "ast_hash": "02ab55744885a1da6837307a407278c0",
+    "semantic_hash": ""
+  },
+  "internal/index/migrate.go": {
+    "mtime": 1795975322.2631028,
+    "ast_hash": "1986a4603c004a06d294d4630c7d2780",
+    "semantic_hash": ""
+  },
+  "internal/index/migrate_test.go": {
+    "mtime": 1795975322.263348,
+    "ast_hash": "4b557b4bf702f3822eb748bdb4f7da13",
+    "semantic_hash": ""
+  },
+  "internal/opf/opf.go": {
+    "mtime": 1795975322.2655983,
+    "ast_hash": "5522e75405e41ff912fb85ad79210779",
+    "semantic_hash": ""
+  },
+  "internal/opf/opf_test.go": {
+    "mtime": 1795975322.2659135,
+    "ast_hash": "c8eeec81990988a7f9fdb445b1c0cedd",
+    "semantic_hash": ""
+  },
+  "internal/opf/text.go": {
+    "mtime": 1795975322.266253,
+    "ast_hash": "59063a7767e3040bc8de3375ae06cc60",
+    "semantic_hash": ""
+  },
+  "internal/opf/text_test.go": {
+    "mtime": 1795975322.266533,
+    "ast_hash": "79af6356cf3bce32bc9ba780521b24db",
+    "semantic_hash": ""
+  },
+  "internal/scan/record.go": {
+    "mtime": 1795975322.2677627,
+    "ast_hash": "320d4a3fb4b8422d49f8c562ff556de9",
+    "semantic_hash": ""
+  },
+  "internal/scan/record_test.go": {
+    "mtime": 1795975322.2681675,
+    "ast_hash": "4fe45594fb18a1aee360f776a4cb6a4a",
+    "semantic_hash": ""
+  },
+  "internal/sidecar/sidecar.go": {
+    "mtime": 1795975322.2692194,
+    "ast_hash": "e787700a6d1152879dc788e76c16d1c9",
+    "semantic_hash": ""
+  },
+  "internal/sidecar/sidecar_test.go": {
+    "mtime": 1795975322.2694814,
+    "ast_hash": "d4c9a0fe2a612723b9dadda2aba256b3",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-11-29-metadata.md": {
+    "mtime": 1795975322.174724,
+    "ast_hash": "c4f8cb856e9c89204977f24b93e17108",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-11-29-findbooks-metadata-design.md": {
+    "mtime": 1795975322.175856,
+    "ast_hash": "02b6b3136f0e26dec40d9b593a277f02",
+    "semantic_hash": ""
+  },
+  "internal/cover/testdata/small.webp": {
+    "mtime": 1795975322.2569215,
+    "ast_hash": "0bde76afbffa604095e401256c7b331d",
+    "semantic_hash": ""
+  },
+  "internal/cli/progress_test.go": {
+    "mtime": 1795975322.254835,
+    "ast_hash": "df1849eb66ff9bfbb6230dc9b1fc8847",
+    "semantic_hash": ""
+  },
+  "internal/scan/eject_test.go": {
+    "mtime": 1795975322.267475,
+    "ast_hash": "113ec98016647f3234425232685d557e",
+    "semantic_hash": ""
+  },
+  "internal/catalog/catalog.go": {
+    "mtime": 1795975322.2516456,
+    "ast_hash": "150f0cee1938b308ee34c6d62f5e9d4b",
+    "semantic_hash": ""
+  },
+  "internal/catalog/catalog_test.go": {
+    "mtime": 1795975322.2522073,
+    "ast_hash": "816144c146d1c2d3dd4ae088c9266db6",
+    "semantic_hash": ""
+  },
+  "internal/catalog/genres.go": {
+    "mtime": 1795975322.2527814,
+    "ast_hash": "27d39a1514970b74bb5c23d71095c935",
+    "semantic_hash": ""
+  },
+  "internal/catalog/key.go": {
+    "mtime": 1795975322.2531261,
+    "ast_hash": "2e061249d03dfb9e87237c8bb9825a15",
+    "semantic_hash": ""
+  },
+  "internal/cli/web.go": {
+    "mtime": 1795981356.3465972,
+    "ast_hash": "c7f83565dfb4de85bd8f1f48c79ca3ab",
+    "semantic_hash": ""
+  },
+  "internal/cli/web_test.go": {
+    "mtime": 1795981355.7723475,
+    "ast_hash": "21ee1106fa22d114f199333c5479ef3b",
+    "semantic_hash": ""
+  },
+  "internal/index/list.go": {
+    "mtime": 1795975322.2618055,
+    "ast_hash": "eaa9c299bf4a4b19816b1d1a611da652",
+    "semantic_hash": ""
+  },
+  "internal/index/list_test.go": {
+    "mtime": 1795975322.2620692,
+    "ast_hash": "394250d055e90488dbe458873ba4270a",
+    "semantic_hash": ""
+  },
+  "internal/rank/rank.go": {
+    "mtime": 1795975322.266861,
+    "ast_hash": "a2caa6bc671a5b4b6fbde507e4ca6d3f",
+    "semantic_hash": ""
+  },
+  "internal/rank/rank_test.go": {
+    "mtime": 1795975322.2670808,
+    "ast_hash": "e1a47305017a8a3cbf8003b05f5770cf",
+    "semantic_hash": ""
+  },
+  "internal/web/actions.go": {
+    "mtime": 1795975322.2710254,
+    "ast_hash": "90d424b505c1ef7d9d48d1ea1c9337ab",
+    "semantic_hash": ""
+  },
+  "internal/web/api.go": {
+    "mtime": 1795981133.111833,
+    "ast_hash": "85fa0a278cb07f581412fc5162ece17f",
+    "semantic_hash": ""
+  },
+  "internal/web/api_test.go": {
+    "mtime": 1795980964.4925632,
+    "ast_hash": "780a65197960626f2513e31799f5e546",
+    "semantic_hash": ""
+  },
+  "internal/web/embed.go": {
+    "mtime": 1795975322.2717993,
+    "ast_hash": "3e0b649e3cdf39314feb47a156c333d3",
+    "semantic_hash": ""
+  },
+  "internal/web/js_test.go": {
+    "mtime": 1795975322.2721698,
+    "ast_hash": "44f0ea72c1e50f197ee824d58569ac55",
+    "semantic_hash": ""
+  },
+  "internal/web/jstest/logic.test.mjs": {
+    "mtime": 1795981537.7509446,
+    "ast_hash": "2e9929565904444508d069823aa4df69",
+    "semantic_hash": ""
+  },
+  "internal/web/page_test.go": {
+    "mtime": 1795981293.7204218,
+    "ast_hash": "c402d28aa851e668ef634ca33be98a54",
+    "semantic_hash": ""
+  },
+  "internal/web/security.go": {
+    "mtime": 1795981539.1254382,
+    "ast_hash": "c01e0b953f53a2dfc3df939ebf56eaac",
+    "semantic_hash": ""
+  },
+  "internal/web/server.go": {
+    "mtime": 1795981133.111707,
+    "ast_hash": "5137a865fd79db179a77a9174cd75477",
+    "semantic_hash": ""
+  },
+  "internal/web/server_test.go": {
+    "mtime": 1795975322.2738063,
+    "ast_hash": "af86b74675a1e53e89fd9141b574ba3f",
+    "semantic_hash": ""
+  },
+  "internal/web/static/app.js": {
+    "mtime": 1795982171.2554598,
+    "ast_hash": "2b7877e4909101876ac07e478ddfed3b",
+    "semantic_hash": ""
+  },
+  "internal/web/static/logic.js": {
+    "mtime": 1795981539.1203558,
+    "ast_hash": "8d7e8c49441f9c800a6b52da95c69a26",
+    "semantic_hash": ""
+  },
+  "internal/web/text.go": {
+    "mtime": 1795982171.2904525,
+    "ast_hash": "609a576d068a15b7841dcf39c69577e4",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/layout.html": {
+    "mtime": 1795971805.6288266,
+    "ast_hash": "cb0311b11025101b327d3bc19ca196f7",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-11-29-web-library.md": {
+    "mtime": 1795975322.1752105,
+    "ast_hash": "819cec9f7b65b824c0d7e8286287b99f",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-11-29-findbooks-web-library-design.md": {
+    "mtime": 1795975322.1762748,
+    "ast_hash": "eaf49f470eefb966fe49cac66fd2c47f",
+    "semantic_hash": ""
+  },
+  "internal/web/static/index.html": {
+    "mtime": 1795981296.2753563,
+    "ast_hash": "55266033cc3056f2da02609c1b7b95c5",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-11948.jpg": {
+    "mtime": 1795971805.6235723,
+    "ast_hash": "4027a57a70d6391e13a94d97b773432a",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-11975.jpg": {
+    "mtime": 1795971805.6240816,
+    "ast_hash": "717b04934beedf18ef4297fbd0a33eeb",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12014.jpg": {
+    "mtime": 1795971805.6244063,
+    "ast_hash": "07839b0bb732bcdc811bb27d95d5f5dc",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12053.jpg": {
+    "mtime": 1795971805.6245542,
+    "ast_hash": "d05a95d717a57a85dc82a89477f5ebd5",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12112.jpg": {
+    "mtime": 1795971805.624902,
+    "ast_hash": "6bac1b5494487abfd131da280eb8caf0",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12147.jpg": {
+    "mtime": 1795971805.6253731,
+    "ast_hash": "ffc669a8b6688fb1e22ca47b1c4ac8d5",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12186.jpg": {
+    "mtime": 1795971805.625706,
+    "ast_hash": "88d1ff25084c073bf3d70e35ce7248db",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12238.jpg": {
+    "mtime": 1795971805.6258652,
+    "ast_hash": "5f121415e69aab721d98d9735366fb98",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12271.jpg": {
+    "mtime": 1795971805.625974,
+    "ast_hash": "7953b98884924e62325e2dd5da0223f6",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12324.jpg": {
+    "mtime": 1795971805.62622,
+    "ast_hash": "9fe68df0de48f5c29534436ccad3c0b2",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12380.jpg": {
+    "mtime": 1795971805.6266277,
+    "ast_hash": "9de60c024644c420e8fc63af64c25e28",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12418.jpg": {
+    "mtime": 1795971805.6270366,
+    "ast_hash": "76dbadad0b93b6417d3b35bb44bd7faf",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12464.jpg": {
+    "mtime": 1795971805.6273706,
+    "ast_hash": "507a8793bfad3670f46eba0b61aba8a5",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12501.jpg": {
+    "mtime": 1795971805.6279051,
+    "ast_hash": "abc2dccc19a547345167ccbda18fea54",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12540.jpg": {
+    "mtime": 1795971805.628068,
+    "ast_hash": "c5973cf2a5c898d01c9ca4b2f0c70127",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12629.jpg": {
+    "mtime": 1795971805.6283393,
+    "ast_hash": "1ba50e3a22450956a25cfed8277b2167",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12685.jpg": {
+    "mtime": 1795971805.628452,
+    "ast_hash": "fc41eafc77aecee224eebf6e0681eb83",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12722.jpg": {
+    "mtime": 1795971805.628543,
+    "ast_hash": "9b3333291d026f0ac80b5eef05dc1f15",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/dark.png": {
+    "mtime": 1795974550.3484294,
+    "ast_hash": "2c8d20fb64481db7bdd5c151b7b6eaa1",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/grid-plain.png": {
+    "mtime": 1795974550.3493986,
+    "ast_hash": "3f78cf9335d38113ccb6d1a00f18d529",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/narrow.png": {
+    "mtime": 1795974550.3498373,
+    "ast_hash": "6b403baa2a46b4860e7be41657d1f2c0",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/offline.png": {
+    "mtime": 1795974550.3514266,
+    "ast_hash": "dad00e0b8810e0c15038f1962b3169fc",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/search-collection.png": {
+    "mtime": 1795974550.35191,
+    "ast_hash": "523fd1981da23eccbde86c4975c6e434",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/series.png": {
+    "mtime": 1795974550.3537443,
+    "ast_hash": "a51ae025d37afd49004cb08da62a5196",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/stopped.png": {
+    "mtime": 1795974550.35427,
+    "ast_hash": "c61a151e99bb8bbb65d90d4b2b389bc0",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/table.png": {
+    "mtime": 1795974550.3547208,
+    "ast_hash": "d50c3eb546e6bbb28fde28c38cfd427d",
+    "semantic_hash": ""
+  },
+  "internal/web/static/icon.svg": {
+    "mtime": 1795975322.2758348,
+    "ast_hash": "076e6e17a0b3891fa0b0edbcda8fa1e6",
+    "semantic_hash": ""
+  },
+  "internal/intake/candidate.go": {
+    "mtime": 1795980765.7652864,
+    "ast_hash": "fa6c34cb256fde5f241c956d45520ac8",
+    "semantic_hash": ""
+  },
+  "internal/intake/candidate_test.go": {
+    "mtime": 1795982056.0691426,
+    "ast_hash": "19a1b16c25f4de000db4128f372bdc22",
+    "semantic_hash": ""
+  },
+  "internal/intake/copies.go": {
+    "mtime": 1795982171.2499042,
+    "ast_hash": "ace084893da51fb056f293d0f6d1dddc",
+    "semantic_hash": ""
+  },
+  "internal/intake/downloads.go": {
+    "mtime": 1795980810.2068458,
+    "ast_hash": "f2a9c86c116a9882dfade62228dc4911",
+    "semantic_hash": ""
+  },
+  "internal/intake/downloads_test.go": {
+    "mtime": 1795980810.0169072,
+    "ast_hash": "368fa25bf4fb74c17a7f332357657811",
+    "semantic_hash": ""
+  },
+  "internal/intake/name.go": {
+    "mtime": 1795980639.9764962,
+    "ast_hash": "bbccc800d99e62bead5849daafd69a2c",
+    "semantic_hash": ""
+  },
+  "internal/intake/name_test.go": {
+    "mtime": 1795980639.837421,
+    "ast_hash": "29cae09b9d3ad7573aab4a2475c3411f",
+    "semantic_hash": ""
+  },
+  "internal/intake/place.go": {
+    "mtime": 1795982171.2501304,
+    "ast_hash": "5bff900bd97fb6c115c21200fadf67f4",
+    "semantic_hash": ""
+  },
+  "internal/intake/place_test.go": {
+    "mtime": 1795982056.0693023,
+    "ast_hash": "008ef5168ad6944ffc89c22859856195",
+    "semantic_hash": ""
+  },
+  "internal/libman/mainfolder.go": {
+    "mtime": 1795982171.2496247,
+    "ast_hash": "e853d37687f1441746528afb9ccad3dd",
+    "semantic_hash": ""
+  },
+  "internal/libman/mainfolder_test.go": {
+    "mtime": 1795982056.068965,
+    "ast_hash": "433467a83d444550743140c97b729256",
+    "semantic_hash": ""
+  },
+  "internal/platform/dataless_darwin.go": {
+    "mtime": 1795980810.216629,
+    "ast_hash": "de6804783607c49f013d4f3abbece3fd",
+    "semantic_hash": ""
+  },
+  "internal/platform/dataless_other.go": {
+    "mtime": 1795980810.2260518,
+    "ast_hash": "dfa8af963aaa768352c1fa79f0d74720",
+    "semantic_hash": ""
+  },
+  "internal/scan/add.go": {
+    "mtime": 1795982178.149571,
+    "ast_hash": "e18b1eaa5380152eee4a748dc5c9a1db",
+    "semantic_hash": ""
+  },
+  "internal/scan/add_test.go": {
+    "mtime": 1795982171.250676,
+    "ast_hash": "ed254a0f4773de8182b33fded8debc36",
+    "semantic_hash": ""
+  },
+  "internal/web/add.go": {
+    "mtime": 1795982171.2544765,
+    "ast_hash": "d33bf9eddf3ef9ef93502504169a5170",
+    "semantic_hash": ""
+  },
+  "internal/web/add_test.go": {
+    "mtime": 1795982056.1054897,
+    "ast_hash": "8ed24bd9e25ec93da97091654b702d23",
+    "semantic_hash": ""
+  },
+  "internal/web/jobs.go": {
+    "mtime": 1795982171.2893996,
+    "ast_hash": "c1b463b468ba69afedd6e204cf6247c0",
+    "semantic_hash": ""
+  },
+  "internal/web/jobs_test.go": {
+    "mtime": 1795980963.8178785,
+    "ast_hash": "8a9f8803bacbc4d2896dddde445f2ee4",
+    "semantic_hash": ""
+  },
+  "internal/web/static/add.js": {
+    "mtime": 1795982171.254837,
+    "ast_hash": "1a603a7a900b15e558e8a4fbf32fa3cc",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/progress.md": {
+    "mtime": 1795982055.8988204,
+    "ast_hash": "9923817174695b24eee0532fd7adb679",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-1-brief.md": {
+    "mtime": 1795980531.7703965,
+    "ast_hash": "2c43ff180508190a83bc72b0b71562d1",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-2-brief.md": {
+    "mtime": 1795980639.7986557,
+    "ast_hash": "0b965faa04707a186ebe76c232126c8c",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-3-brief.md": {
+    "mtime": 1795980765.243589,
+    "ast_hash": "ecd03903262deb0ff3f660058ea03c44",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-4-brief.md": {
+    "mtime": 1795980809.9794714,
+    "ast_hash": "73116a1c1ca1013331331bd4d305a463",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-5-brief.md": {
+    "mtime": 1795980822.0938597,
+    "ast_hash": "fcc0e354efd0cac2571dc9dc47787502",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-6-brief.md": {
+    "mtime": 1795980963.7762332,
+    "ast_hash": "0aee1c702a562a1527db03508bb68dd8",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-7-brief.md": {
+    "mtime": 1795981132.2771976,
+    "ast_hash": "9a567c81d1acc94c9757ae49d46b1c69",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-8-brief.md": {
+    "mtime": 1795981211.9942331,
+    "ast_hash": "748d346631181ecc6a24930af8941efc",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-add-books/task-9-brief.md": {
+    "mtime": 1795981319.4805424,
+    "ast_hash": "e4d5ae0ad86ae861f931945638c23c60",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-11-29-add-books.md": {
+    "mtime": 1795980404.3606853,
+    "ast_hash": "95e9f1a374c1a9bccc6dc8481db65293",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-11-29-findbooks-add-books-design.md": {
+    "mtime": 1795975622.8051724,
+    "ast_hash": "e4083ea0b98d7327f75127dfe6213629",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2b/add-box.png": {
+    "mtime": 1795982268.61217,
+    "ast_hash": "e7239350b63a5d6459263e3cd3ddae30",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2b/just-added.png": {
+    "mtime": 1795982268.6126935,
+    "ast_hash": "8c50ca59afffd42166c1e1d277346fa6",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2b/narrow.png": {
+    "mtime": 1795982268.6135428,
+    "ast_hash": "ee7e3671b22d8e1b7b47dfe629bb34a6",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2b/progress.png": {
+    "mtime": 1795982268.614347,
+    "ast_hash": "1e34d425966afcf09e0a600c576910ca",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2b/stale-dark.png": {
+    "mtime": 1795982268.6149235,
+    "ast_hash": "d4647d34f53b79104a84cb7d6e63d2e7",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2b/summary.png": {
+    "mtime": 1795982268.6154373,
+    "ast_hash": "40c9e16f531dc318b0c736e2f9c7ab8f",
+    "semantic_hash": ""
+  }
+}

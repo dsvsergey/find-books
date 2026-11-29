@@ -148,14 +148,23 @@ export function setupPhone(page) {
 
   function close() {
     if (box.open) box.close();
+    ended();
   }
 
-  box.addEventListener("close", () => {
+  function ended() {
+    if (!book) return;
     forget();
     book = null;
     $("phone-qr").removeAttribute("src");
     $("phone-address").textContent = "";
     page.closed();
+  }
+
+  // Chrome fires "close" with the next frame, which a hidden tab does not draw
+  box.addEventListener("close", () => box.open || ended());
+  box.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    close();
   });
   $("phone-close").addEventListener("click", close);
   $("phone-new").addEventListener("click", () => share());

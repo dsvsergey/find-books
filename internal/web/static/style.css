@@ -106,8 +106,9 @@ dialog h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.25; overflow-wrap: 
 dialog p { margin: 0 0 8px; overflow-wrap: anywhere; }
 dialog p:empty { display: none; }
 dialog .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+dialog label.line { flex-wrap: nowrap; align-items: baseline; }
 dialog code { overflow-wrap: anywhere; user-select: all; }
-#phone-qr { display: block; margin: 4px auto 10px; width: 264px; height: 264px; background: #fff; border-radius: 6px; image-rendering: pixelated; }
+#phone-qr { display: block; margin: 4px auto 10px; width: 264px; height: 264px; background: #fff; border-radius: 6px; }
 #phone-state { font-weight: 600; }
 #phone-state.nonet, #phone-state.nolisten, #phone-state.broken, #phone-state.failed { color: var(--bad); }
 #phone .actions { justify-content: flex-end; margin: 12px 0 0; }

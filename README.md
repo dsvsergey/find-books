@@ -60,6 +60,8 @@ At start the page updates the libraries on mounted disks in the background: new,
 
 **Adding books.** Drop files on the page, or press "+ Add" to choose files or to pick from what is in Downloads ("Select all new" takes e-books only, never PDF and office documents). A book is copied to the main folder as `Author/Title.fb2`; the original stays, and an existing file is never replaced. The main folder is `~/Книги` until you change it; it may not be a Calibre folder. Exact copies of indexed books are skipped, likely ones are marked. A `.zip` with one book inside is unpacked. Up to 500 MB per file.
 
+**To the phone.** "Send to phone" shows a QR code: a phone in the same Wi-Fi network scans it, sees a page with this book and downloads it. FB2 is packed into `.fb2.zip`, because Android does not know the `.fb2` type (a checkbox in the window turns this off). Only that one book is visible, at a random address, while the window is open and for 10 minutes at most; the rest of findbooks cannot be reached from the network. The transfer is not encrypted, so someone in the same network could intercept that book. "Copy file" puts the book on the clipboard, to paste (⌘V) into a Telegram or Viber chat (macOS); for books that are not packed the disk must stay connected when pasting too.
+
 Keys: `/` — search, arrows — select, `enter` — open, `esc` — close the adding box, clear the search or filters.
 
 ### Upgrading
