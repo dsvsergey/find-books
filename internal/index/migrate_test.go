@@ -56,7 +56,10 @@ END;
 `
 
 // makeV1 creates a version 1 index with two works in one book and returns its path.
-func makeV1(t *testing.T) string {
+func makeV1(t *testing.T) string { return makeV1Mode(t, false) }
+
+// makeV1Mode builds the v1 index; wal=true leaves it in WAL journal mode.
+func makeV1Mode(t *testing.T, wal bool) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "index.db")
 	db, err := sql.Open("sqlite", path+"?_pragma=foreign_keys(1)")
@@ -75,6 +78,11 @@ func makeV1(t *testing.T) string {
 		`PRAGMA user_version = 1`,
 	} {
 		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if wal {
+		if _, err := db.Exec(`PRAGMA journal_mode = WAL`); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -199,8 +207,9 @@ func TestMigrateRollsBack(t *testing.T) {
 
 func TestMigrateConcurrentOpen(t *testing.T) {
 	for name, path := range map[string]string{
-		"v1":    makeV1(t),
-		"fresh": filepath.Join(t.TempDir(), "index.db"),
+		"v1":     makeV1Mode(t, false),
+		"v1-wal": makeV1Mode(t, true),
+		"fresh":  filepath.Join(t.TempDir(), "index.db"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			var wg sync.WaitGroup

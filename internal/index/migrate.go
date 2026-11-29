@@ -3,9 +3,13 @@ package index
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"time"
 
 	"findbooks/internal/i18n"
+
+	"modernc.org/sqlite"
 )
 
 // schemaVersion is stored in PRAGMA user_version.
@@ -34,7 +38,7 @@ func migrate1to2(c *sql.Conn) error {
 
 func initSchema(db *sql.DB, path string) error {
 	ctx := context.Background()
-	conn, err := db.Conn(ctx)
+	conn, err := connectRetry(ctx, db)
 	if err != nil {
 		return fmt.Errorf("index %s: %w", path, err)
 	}
@@ -114,4 +118,28 @@ func migrateStep(ctx context.Context, conn *sql.Conn, path string) (done bool, e
 	}
 	committed = true
 	return v == schemaVersion, nil
+}
+
+const (
+	sqliteBusy     = 5 // SQLITE_BUSY primary result code
+	connectTimeout = 10 * time.Second
+)
+
+// connectRetry opens the first connection. Its per-connection pragmas
+// (notably the switch to WAL) can fail with SQLITE_BUSY without consulting
+// the busy handler when several processes open a fresh index at once, so
+// BUSY is retried for a bounded time; any other error returns at once.
+func connectRetry(ctx context.Context, db *sql.DB) (*sql.Conn, error) {
+	deadline := time.Now().Add(connectTimeout)
+	for delay := 5 * time.Millisecond; ; delay = min(delay*2, 200*time.Millisecond) {
+		conn, err := db.Conn(ctx)
+		if err == nil {
+			return conn, nil
+		}
+		var se *sqlite.Error
+		if !errors.As(err, &se) || se.Code()&0xff != sqliteBusy || time.Now().After(deadline) {
+			return nil, err
+		}
+		time.Sleep(delay)
+	}
 }
