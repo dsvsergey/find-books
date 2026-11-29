@@ -42,6 +42,13 @@ func TestPlainTextRegressions(t *testing.T) {
 		{"attrs", `<p class="a b" id=x style='c>d'>t</p>`, "t"},
 		{"self closing", "a<br />b<hr/>c", "a\nb\n\nc"},
 		{"attr without value", "<input disabled> x", "<input disabled> x"},
+		{"pi literal", "what <? 5 and c> d", "what <? 5 and c> d"},
+		{"php literal", "Learn <?php and why. Para\n\nsecond $a->b end", "Learn <?php and why. Para\n\nsecond $a->b end"},
+		{"malformed script close", "<script>a </script b keep this", "a </script b keep this"},
+		{"malformed script close distant", "use <script> then </script and\n\nmore > end", "use then </script and\n\nmore > end"},
+		{"malformed style close", "x <style> y </style z w", "x y </style z w"},
+		{"malformed head close", "<head>t </head q r", "t </head q r"},
+		{"script close with space", "a<script>x</script >b", "ab"},
 		{"closing with attrs", "a </b c=d> e", "a </b c=d> e"},
 	} {
 		if got := PlainText(c.in); got != c.want {
@@ -53,12 +60,14 @@ func TestPlainTextRegressions(t *testing.T) {
 func TestPlainTextLinear(t *testing.T) {
 	const mb = 1 << 20
 	for name, unit := range map[string]string{
-		"comment":      "<!--",
-		"script":       "<script></script>",
-		"open tag":     "<p ",
-		"open script":  "<script>",
-		"doctype":      "<!DOCTYPE ",
-		"quoted attrs": "<p a='",
+		"comment":       "<!--",
+		"script":        "<script></script>",
+		"open tag":      "<p ",
+		"open script":   "<script>",
+		"doctype":       "<!DOCTYPE ",
+		"quoted attrs":  "<p a='",
+		"close ws":      "<script></script" + strings.Repeat(" ", 1000),
+		"open close ws": "<script></script" + strings.Repeat("\n", 1000),
 	} {
 		in := strings.Repeat(unit, mb/len(unit))
 		start := time.Now()

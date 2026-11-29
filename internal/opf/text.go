@@ -55,7 +55,7 @@ func PlainText(s string) string {
 			}
 			s = s[4:] // unclosed: drop the opener only
 			continue
-		case hasPrefixFold(s, "<!doctype") || strings.HasPrefix(s, "<?"):
+		case hasPrefixFold(s, "<!doctype"):
 			if !noGT {
 				if e := strings.IndexByte(s, '>'); e >= 0 {
 					s = s[e+1:]
@@ -117,13 +117,14 @@ func closeEnd(s, name string) int {
 		if len(s)-p < len(pat) || lowerASCII(s[p:p+len(pat)]) != pat {
 			continue
 		}
-		if q := p + len(pat); q < len(s) && isNameChar(s[q]) {
-			continue
+		q := p + len(pat)
+		for q < len(s) && isSpace(s[q]) {
+			q++
 		}
-		if e := strings.IndexByte(s[p:], '>'); e >= 0 {
-			return p + e + 1
+		if q < len(s) && s[q] == '>' {
+			return q + 1
 		}
-		return len(s)
+		from = q // the whitespace run holds no '<'; skip it
 	}
 	return -1
 }
