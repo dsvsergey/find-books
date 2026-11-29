@@ -9,6 +9,7 @@ import (
 type Query struct {
 	Text, Author string
 	Limit        int
+	All          bool // every match; Limit is ignored
 }
 
 type Hit struct {
@@ -20,6 +21,7 @@ type Hit struct {
 	IsCollection                  bool
 	RelPath, Format               string
 	Size, MTime                   int64 // as indexed; Size -1 if the parse failed
+	LibraryID                     int64
 	LibraryName                   string
 	VolumeID, VolumeName, RootRel string
 }
@@ -38,7 +40,7 @@ func MatchExpr(text string) string {
 const searchSQL = `
 SELECT w.id, w.ord, w.title, w.author, w.tree_path,
        b.id, b.title, b.year, b.is_collection, b.rel_path, b.format, b.size, b.mtime,
-       l.name, l.volume_id, l.volume_name, l.root_rel
+       l.id, l.name, l.volume_id, l.volume_name, l.root_rel
 FROM works_fts
 JOIN works w ON w.id = works_fts.rowid
 JOIN books b ON b.id = w.book_id
@@ -64,6 +66,9 @@ func (s *Store) Search(q Query) ([]Hit, error) {
 	if limit <= 0 {
 		limit = 50
 	}
+	if q.All {
+		limit = -1 // SQLite: no limit
+	}
 	rows, err := s.db.Query(searchSQL, expr, limit)
 	if err != nil {
 		return nil, err
@@ -74,7 +79,7 @@ func (s *Store) Search(q Query) ([]Hit, error) {
 		var h Hit
 		if err := rows.Scan(&h.WorkID, &h.WorkOrd, &h.Title, &h.Author, &h.TreePath,
 			&h.BookID, &h.BookTitle, &h.BookYear, &h.IsCollection, &h.RelPath, &h.Format, &h.Size, &h.MTime,
-			&h.LibraryName, &h.VolumeID, &h.VolumeName, &h.RootRel); err != nil {
+			&h.LibraryID, &h.LibraryName, &h.VolumeID, &h.VolumeName, &h.RootRel); err != nil {
 			return nil, err
 		}
 		hits = append(hits, h)
