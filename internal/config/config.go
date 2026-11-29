@@ -11,6 +11,10 @@ import (
 
 type Config struct {
 	Lang string `json:"lang,omitempty"`
+	// MainDir is where new books go ("" - the default); MainVolume is the disk
+	// it was on when chosen.
+	MainDir    string `json:"main_dir,omitempty"`
+	MainVolume string `json:"main_volume,omitempty"`
 }
 
 // Path returns the location of config.json.
