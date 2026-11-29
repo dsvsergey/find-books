@@ -77,6 +77,11 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/status", s.statusRoute)
 	mux.HandleFunc("POST /api/rescan", s.rescanRoute)
 	mux.HandleFunc("POST /api/cancel", s.cancelRoute)
+	mux.HandleFunc("GET /api/main", s.mainRoute)
+	mux.HandleFunc("POST /api/main/choose", s.chooseMain)
+	mux.HandleFunc("POST /api/upload", s.uploadRoute)
+	mux.HandleFunc("GET /api/downloads", s.downloadsRoute)
+	mux.HandleFunc("POST /api/add", s.addRoute)
 	mux.HandleFunc("POST /api/open", s.action(s.d.Open))
 	mux.HandleFunc("POST /api/reveal", s.action(s.d.Reveal))
 }

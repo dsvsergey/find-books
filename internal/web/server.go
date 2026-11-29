@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"findbooks/internal/index"
+	"findbooks/internal/libman"
 	"findbooks/internal/scan"
 )
 
@@ -21,6 +22,12 @@ type Deps struct {
 	Open, Reveal func(path string) error
 	Scan         func(context.Context, *index.Store, index.Library, func(scan.Progress)) (scan.Report, error)
 	ScanAtStart  bool
+
+	Main         func() (libman.Main, error) // ready to take books
+	PeekMain     func() (string, error)      // where it is; nothing is created
+	SetMain      func(dir string) error
+	ChooseFolder func(prompt string) (string, error)
+	Downloads    func() (string, error)
 }
 
 type Server struct {
@@ -31,13 +38,14 @@ type Server struct {
 	hosts      [2]string
 	ln         net.Listener
 	jobs       *jobs
+	adding     *adding
 }
 
 // stopTimeout bounds how long Serve waits for requests in progress.
 const stopTimeout = 2 * time.Second
 
 func New(d Deps) (*Server, error) {
-	return &Server{d: d, key: secret(), cookie: secret(), jobs: newJobs()}, nil
+	return &Server{d: d, key: secret(), cookie: secret(), jobs: newJobs(), adding: newAdding()}, nil
 }
 
 // Listen opens the port (0 picks a free one) on the loopback interface and
@@ -70,6 +78,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	case <-ctx.Done():
 		go func() {
 			s.jobs.stop(stopTimeout)
+			s.adding.close()
 			close(jobsStopped)
 		}()
 	}

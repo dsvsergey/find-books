@@ -50,6 +50,16 @@ func NewCopies(files []index.BookFile, path func(index.BookFile) (string, bool))
 	return c
 }
 
+// Reset makes files the indexed ones; what was hashed stays known.
+func (c *Copies) Reset(files []index.BookFile) {
+	c.mu.Lock()
+	c.bySize, c.byTitle = map[int64][]*index.BookFile{}, map[string][]*index.BookFile{}
+	c.mu.Unlock()
+	for _, f := range files {
+		c.Add(f)
+	}
+}
+
 // Add makes f count as indexed.
 func (c *Copies) Add(f index.BookFile) {
 	size := f.Size

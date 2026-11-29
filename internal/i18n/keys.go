@@ -118,6 +118,22 @@ const (
 	KeyWebCanceled
 	KeyWebJobFailed
 	KeyWebNoJob
+	KeyWebBadFormat
+	KeyWebTooBig
+	KeyWebNoBook
+	KeyWebManyBooks
+	KeyWebBadArchive
+	KeyWebUnsafeDir
+	KeyWebCalibre
+	KeyWebNotDir
+	KeyWebMainOffline
+	KeyWebNoSpace
+	KeyWebNoPermission
+	KeyWebFileGone
+	KeyWebDownloadsDenied
+	KeyWebChooseMain
+	KeyWebHave
+	KeyWebUntitled
 	KeyCmdWebShort
 	KeyFlagPort
 	KeyFlagNoOpen
