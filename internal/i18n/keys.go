@@ -213,6 +213,27 @@ const (
 	KeyPhoneKB
 	KeyPhoneMB
 	KeyPhoneHint
+	KeyPagePhone
+	KeyPagePhoneQR
+	KeyPagePhonePreparing
+	KeyPagePhoneWaiting
+	KeyPagePhoneOpened
+	KeyPagePhoneDone
+	KeyPagePhoneBroken
+	KeyPagePhoneNoNet
+	KeyPagePhoneNoListen
+	KeyPagePhoneClosed
+	KeyPagePhoneMinutes
+	KeyPagePhoneCopyAddress
+	KeyPagePhoneAddressCopied
+	KeyPagePhoneNoClipboard
+	KeyPagePhoneNetwork
+	KeyPagePhoneZip
+	KeyPagePhoneCopyFile
+	KeyPagePhonePaste
+	KeyPagePhoneFileCopied
+	KeyPagePhoneNew
+	KeyPagePhoneWarning
 	KeyWebBadShare
 	KeyWebBadAddress
 	KeyWebShareClosed

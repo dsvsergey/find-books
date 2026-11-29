@@ -78,5 +78,25 @@
     <div id="book"></div>
   </aside>
 </div>
+<dialog id="phone" aria-labelledby="phone-head">
+  <h2 id="phone-head"><span data-t="phone"></span>: <span id="phone-title"></span></h2>
+  <p id="phone-file" class="muted"></p>
+  <p id="phone-state" role="status"></p>
+  <div id="phone-code">
+    <img id="phone-qr" data-t-alt="phoneQR" width="264" height="264">
+    <div class="line"><code id="phone-address"></code> <button id="phone-copy-address" data-t="phoneCopyAddress"></button></div>
+  </div>
+  <p id="phone-minutes" class="muted"></p>
+  <label id="phone-network-line" class="line" hidden><span data-t="phoneNetwork"></span> <select id="phone-network"></select></label>
+  <label id="phone-zip-line" class="line" hidden><input id="phone-zip" type="checkbox"> <span data-t="phoneZip"></span></label>
+  <p class="muted" data-t="phoneWarning"></p>
+  <p id="phone-note" role="status"></p>
+  <p class="muted" data-t="phonePaste"></p>
+  <div class="actions">
+    <button id="phone-copy" data-t="phoneCopyFile"></button>
+    <button id="phone-new" data-t="phoneNew" hidden></button>
+    <button id="phone-close" class="primary" data-t="close"></button>
+  </div>
+</dialog>
 </body>
 </html>

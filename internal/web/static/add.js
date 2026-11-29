@@ -327,21 +327,23 @@ export function setupAdding(page) {
     document.addEventListener("dragenter", (e) => {
       if (!withFiles(e)) return;
       e.preventDefault();
+      if (page.blocked()) return;
       depth++;
       $("drop").hidden = false;
     });
     document.addEventListener("dragover", (e) => {
       if (!withFiles(e)) return;
       e.preventDefault();
-      e.dataTransfer.dropEffect = "copy";
+      e.dataTransfer.dropEffect = page.blocked() ? "none" : "copy";
     });
     document.addEventListener("dragleave", (e) => {
-      if (withFiles(e) && --depth <= 0) endDrop();
+      if (withFiles(e) && depth && --depth <= 0) endDrop();
     });
     document.addEventListener("drop", (e) => {
       if (!withFiles(e)) return;
       e.preventDefault();
       endDrop();
+      if (page.blocked()) return;
       const files = [], errors = [];
       for (const i of e.dataTransfer.items) {
         if (i.kind !== "file") continue;

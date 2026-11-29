@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authorList, filterEntries, fold, formatSize, isBook, sortDownloads, formatHash, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "../static/logic.js";
+import { authorList, filterEntries, fold, formatSize, isBook, sortDownloads, formatHash, minutesLeft, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "../static/logic.js";
 
 let n = 0;
 const e = (o) => ({ key: "k" + n++, lib: 1, title: "", authors: [], series: "", num: "", year: "", files: [], ...o });
@@ -123,4 +123,8 @@ test("sizes", () => {
   assert.equal(formatSize(1500, "uk"), "2 КБ");
   assert.equal(formatSize(1234567, "uk"), "1,2 МБ");
   assert.equal(formatSize(1234567, "en"), "1.2 MB");
+});
+
+test("minutes left", () => {
+  for (const [s, m] of [[600, 10], [61, 2], [60, 1], [1, 1], [0, 0]]) assert.equal(minutesLeft(s), m);
 });

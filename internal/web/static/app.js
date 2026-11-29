@@ -1,5 +1,6 @@
 import { setupAdding } from "./add.js";
 import { authorList, filterEntries, fold, formatHash, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "./logic.js";
+import { setupPhone } from "./phone.js";
 
 const CHUNK = 120;
 const DEBOUNCE = 150;
@@ -315,6 +316,7 @@ function drawPanel() {
   loading?.abort();
   showError("");
   const entry = byFile.get(state.key);
+  phone.bookShown(entry);
   if (!entry) {
     $("book").replaceChildren(el("p", { class: "muted" }, t("pickBook")));
     return;
@@ -335,6 +337,7 @@ function drawPanel() {
     el("div", { class: "formats", role: "group", "aria-label": t("formats") }, ...formats),
     el("div", { class: "actions" },
       el("button", { class: "primary", "data-f": "open", disabled: !online, onclick: () => act("/api/open") }, t("open")),
+      el("button", { "data-f": "phone", disabled: !online, onclick: () => phone.open({ fileKey: file.key, title: entry.title }) }, t("phone")),
       el("button", { "data-f": "reveal", disabled: !online, onclick: () => act("/api/reveal") }, t("reveal"))),
     ...(online ? [] : [el("p", { class: "muted" }, t("offline", lib?.volume ?? ""))]),
     el("div", { id: "annotation" }), el("div", { id: "works" }));
@@ -442,6 +445,7 @@ async function refreshLibraries() {
 function setTexts() {
   document.documentElement.lang = lang;
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = text[e.dataset.t];
+  for (const e of document.querySelectorAll("[data-t-alt]")) e.alt = text[e.dataset.tAlt];
   for (const e of document.querySelectorAll("[data-t-label]")) e.setAttribute("aria-label", text[e.dataset.tLabel]);
   for (const e of document.querySelectorAll("[data-t-hint]")) {
     e.placeholder = text[e.dataset.tHint];
@@ -472,6 +476,7 @@ function wire() {
 }
 
 function onKey(e) {
+  if (phone.isOpen()) return; // the dialog has its own keys
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   const typing = e.target.matches("input, select");
   if ((e.key === "/" || e.code === "Slash" && !e.shiftKey) && !typing) {
@@ -510,13 +515,25 @@ const adding = setupAdding({
   lang: () => lang,
   libraries: () => libraries,
   changed: refreshLibraries,
+  blocked: () => phone.isOpen(),
   // show puts just added books in sight.
   async show(keys) {
     await loadList();
     const all = keys.map((k) => byFile.get(k)?.key).filter(Boolean);
     $("q").value = "";
     fileKey = "";
-    await apply({ q: "", lib: null, author: null, series: null, key: all[0] ?? state.key, only: all.length > 1 || state.only ? new Set([...(state.only ?? []), ...all]) : null });
+    await apply({ q: "", lib: null, author: null, series: null, key: (!phone.isOpen() && all[0]) || state.key, only: all.length > 1 || state.only ? new Set([...(state.only ?? []), ...all]) : null });
+  },
+});
+
+const phone = setupPhone({
+  api, t, el, $,
+  lang: () => lang,
+  offline: refreshLibraries,
+  closed() {
+    const b = document.querySelector('[data-f="phone"]');
+    if (b && !b.disabled) b.focus({ preventScroll: true });
+    else focusList();
   },
 });
 

@@ -145,3 +145,5 @@ export function formatSize(bytes, lang) {
   if (bytes < 1e6) return `${Math.ceil(bytes / 1000)} ${kb}`;
   return `${(bytes / 1e6).toLocaleString(lang, { maximumFractionDigits: 1 })} ${mb}`;
 }
+
+export const minutesLeft = (seconds) => Math.ceil(seconds / 60);

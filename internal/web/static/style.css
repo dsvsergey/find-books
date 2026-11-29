@@ -100,6 +100,18 @@ aside li.hit { background: var(--hit); }
 #downloads .bad { color: var(--bad); }
 #drop { position: fixed; inset: 12px; border: 3px dashed var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--bg) 85%, transparent); display: flex; align-items: center; justify-content: center; font-size: 22px; pointer-events: none; z-index: 5; }
 
+dialog { width: min(430px, 100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); padding: 18px 22px; }
+dialog::backdrop { background: #0007; }
+dialog h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+dialog p { margin: 0 0 8px; overflow-wrap: anywhere; }
+dialog p:empty { display: none; }
+dialog .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+dialog code { overflow-wrap: anywhere; user-select: all; }
+#phone-qr { display: block; margin: 4px auto 10px; width: 264px; height: 264px; background: #fff; border-radius: 6px; image-rendering: pixelated; }
+#phone-state { font-weight: 600; }
+#phone-state.nonet, #phone-state.nolisten, #phone-state.broken, #phone-state.failed { color: var(--bad); }
+#phone .actions { justify-content: flex-end; margin: 12px 0 0; }
+
 @media (max-width: 899px) {
   .columns { grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   nav { grid-row: 1 / 3; }
