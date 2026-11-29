@@ -24,6 +24,7 @@ type jsonLibrary struct {
 	Volume string `json:"volume"`
 	Online bool   `json:"online"`
 	Count  int    `json:"count"`
+	Stale  bool   `json:"stale"`
 }
 
 type jsonCover struct {
@@ -73,6 +74,14 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/book", s.book)
 	mux.HandleFunc("GET /api/cover", s.cover)
 	mux.HandleFunc("GET /api/search", s.search)
+	mux.HandleFunc("GET /api/status", s.statusRoute)
+	mux.HandleFunc("POST /api/rescan", s.rescanRoute)
+	mux.HandleFunc("POST /api/cancel", s.cancelRoute)
+	mux.HandleFunc("GET /api/main", s.mainRoute)
+	mux.HandleFunc("POST /api/main/choose", s.chooseMain)
+	mux.HandleFunc("POST /api/upload", s.uploadRoute)
+	mux.HandleFunc("GET /api/downloads", s.downloadsRoute)
+	mux.HandleFunc("POST /api/add", s.addRoute)
 	mux.HandleFunc("POST /api/open", s.action(s.d.Open))
 	mux.HandleFunc("POST /api/reveal", s.action(s.d.Reveal))
 }
@@ -117,7 +126,11 @@ func (s *Server) libraryList(entries []catalog.Entry) ([]jsonLibrary, error) {
 	out := make([]jsonLibrary, 0, len(libs))
 	for _, l := range libs {
 		_, online := s.d.Root(l.VolumeID, l.RootRel)
-		out = append(out, jsonLibrary{l.ID, l.Name, l.VolumeName, online, count[l.ID]})
+		stale, err := s.isStale(l)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, jsonLibrary{l.ID, l.Name, l.VolumeName, online, count[l.ID], stale})
 	}
 	return out, nil
 }

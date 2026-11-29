@@ -64,6 +64,9 @@ func formatOf(name string) (string, bool) {
 	return f, ok
 }
 
+// Format returns the book format of a file name, or false for non-books.
+func Format(name string) (string, bool) { return formatOf(name) }
+
 // Stem strips the book extension (".fb2.zip" counts as one).
 func Stem(name string) string {
 	if hasZipFB2Suffix(name) {

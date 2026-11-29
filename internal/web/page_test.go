@@ -11,6 +11,7 @@ func TestPageTextKeys(t *testing.T) {
 	used := map[string]bool{}
 	for file, re := range map[string]string{
 		"app.js":     `\bt\("(\w+)"`,
+		"add.js":     `\bt\("(\w+)"`,
 		"index.html": `data-t(?:-[a-z]+)?="(\w+)"`,
 	} {
 		b, err := staticFiles.ReadFile("static/" + file)
@@ -40,7 +41,7 @@ func TestPageTextKeys(t *testing.T) {
 func TestStaticServed(t *testing.T) {
 	e := newEnv(t, Deps{})
 	for p, want := range map[string]string{
-		"/": "text/html; charset=utf-8", "/app.js": "text/javascript; charset=utf-8",
+		"/": "text/html; charset=utf-8", "/app.js": "text/javascript; charset=utf-8", "/add.js": "text/javascript; charset=utf-8",
 		"/logic.js": "text/javascript; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/icon.svg": "image/svg+xml",
 	} {
 		w := e.get(p)

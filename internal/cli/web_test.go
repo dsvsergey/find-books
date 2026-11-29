@@ -8,12 +8,15 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"findbooks/internal/index"
 )
 
 type syncBuffer struct {
@@ -34,11 +37,16 @@ var addressRe = regexp.MustCompile(`http://127\.0\.0\.1:\d+/\?key=\S+`)
 // function that stops it and returns the command's error.
 func runWeb(t *testing.T, args ...string) (addr string, out, errb *syncBuffer, stop func() error) {
 	t.Helper()
+	return runWebDB(t, filepath.Join(t.TempDir(), "index.db"), args...)
+}
+
+func runWebDB(t *testing.T, db string, args ...string) (addr string, out, errb *syncBuffer, stop func() error) {
+	t.Helper()
 	out, errb = &syncBuffer{}, &syncBuffer{}
 	cmd := NewRootCmd()
 	cmd.SetOut(out)
 	cmd.SetErr(errb)
-	cmd.SetArgs(append([]string{"--db", filepath.Join(t.TempDir(), "index.db"), "web"}, args...))
+	cmd.SetArgs(append([]string{"--db", db, "web"}, args...))
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 	done := make(chan error, 1)
@@ -149,5 +157,69 @@ func TestWebPort(t *testing.T) {
 	}
 	if err := stop(); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestWebScansAtStart(t *testing.T) {
+	st, err := index.Open(filepath.Join(t.TempDir(), "index.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if !webDeps(st, false).ScanAtStart || webDeps(st, true).ScanAtStart {
+		t.Error("ScanAtStart does not follow --no-scan")
+	}
+	d := webDeps(st, true)
+	home, _ := os.UserHomeDir()
+	if dir, err := d.PeekMain(); err != nil || dir != filepath.Join(home, "Книги") {
+		t.Errorf("PeekMain = %s, %v", dir, err)
+	}
+	if dir, err := d.Downloads(); err != nil || dir != filepath.Join(home, "Downloads") {
+		t.Errorf("Downloads = %s, %v", dir, err)
+	}
+}
+
+// A book dropped into a library folder is in the index once the page runs.
+func TestWebFindsNewFiles(t *testing.T) {
+	skipUnlessDarwin(t)
+	fakeOpen(t, nil)
+	root, db := newLibrary(t)
+	if _, _, err := run(t, db, "add", root); err != nil {
+		t.Fatal(err)
+	}
+	copyFixture(t, "novel.fb2", filepath.Join(root, "Нова", "ще одна.fb2"))
+	count := func() int {
+		st, err := index.Open(db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer st.Close()
+		fs, err := st.BookFiles()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(fs)
+	}
+	for _, c := range []struct {
+		args []string
+		want int
+	}{{[]string{"--no-scan"}, 2}, {nil, 3}} {
+		_, _, _, stop := runWebDB(t, db, c.args...)
+		for end := time.Now().Add(5 * time.Second); count() != c.want && time.Now().Before(end); {
+			time.Sleep(20 * time.Millisecond)
+		}
+		if c.want == 2 {
+			time.Sleep(300 * time.Millisecond)
+		}
+		if n := count(); n != c.want {
+			t.Errorf("%v: %d files, want %d", c.args, n, c.want)
+		}
+		if err := stop(); err != nil {
+			t.Error(err)
+		}
+	}
+	home, _ := os.UserHomeDir()
+	if _, err := os.Lstat(filepath.Join(home, "Книги")); !os.IsNotExist(err) {
+		t.Error("the main folder was created without a book to add")
 	}
 }

@@ -38,3 +38,12 @@ func DataDir() (string, error) {
 	dir := filepath.Join(base, "findbooks")
 	return dir, os.MkdirAll(dir, 0o755)
 }
+
+// DownloadsDir is where browsers put downloaded files.
+func DownloadsDir() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, "Downloads"), nil
+}

@@ -115,9 +115,29 @@ const (
 	KeyWebUnsupported
 	KeyWebOpenFailed
 	KeyWebForbidden
+	KeyWebCanceled
+	KeyWebJobFailed
+	KeyWebNoJob
+	KeyWebBadFormat
+	KeyWebTooBig
+	KeyWebNoBook
+	KeyWebManyBooks
+	KeyWebBadArchive
+	KeyWebUnsafeDir
+	KeyWebCalibre
+	KeyWebNotDir
+	KeyWebMainOffline
+	KeyWebNoSpace
+	KeyWebNoPermission
+	KeyWebFileGone
+	KeyWebDownloadsDenied
+	KeyWebChooseMain
+	KeyWebHave
+	KeyWebUntitled
 	KeyCmdWebShort
 	KeyFlagPort
 	KeyFlagNoOpen
+	KeyFlagNoScan
 	KeyBadPort
 	KeyWebRunning
 	KeyWebNoBrowser
@@ -154,6 +174,40 @@ const (
 	KeyPageEmptyIndex
 	KeyPageNothing
 	KeyPageStopped
+	KeyPageCanceled
+	KeyPageScanFailed
+	KeyPageScanProblems
+	KeyPageAdd
+	KeyPageRescan
+	KeyPageChooseFiles
+	KeyPageToFolder
+	KeyPageChangeFolder
+	KeyPageClose
+	KeyPageCancel
+	KeyPageDownloads
+	KeyPageDownloadsHidden
+	KeyPageDownloadsEmpty
+	KeyPageChecking
+	KeyPageSelectNew
+	KeyPageAddSelected
+	KeyPageCopyMark
+	KeyPageUploading
+	KeyPageAddingJob
+	KeyPageScanningJob
+	KeyPageJobWaiting
+	KeyPageSumAdded
+	KeyPageSumSkipped
+	KeyPageSumError
+	KeyPageSumBroken
+	KeyPageSumCopy
+	KeyPageScanDone
+	KeyPageNoFolders
+	KeyPageFileTooBig
+	KeyPageUnreachable
+	KeyPageJustAdded
+	KeyPageDropHere
+	KeyPageStaleLibrary
+	KeyPageReread
 
 	keyCount
 )

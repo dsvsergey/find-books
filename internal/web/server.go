@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"findbooks/internal/index"
+	"findbooks/internal/libman"
+	"findbooks/internal/scan"
 )
 
 // Deps is what the page needs from the rest of the program.
@@ -18,6 +20,14 @@ type Deps struct {
 	Store        *index.Store
 	Root         func(volumeID, rootRel string) (string, bool)
 	Open, Reveal func(path string) error
+	Scan         func(context.Context, *index.Store, index.Library, func(scan.Progress)) (scan.Report, error)
+	ScanAtStart  bool
+
+	Main         func() (libman.Main, error) // ready to take books
+	PeekMain     func() (string, error)      // where it is; nothing is created
+	SetMain      func(dir string) error
+	ChooseFolder func(prompt string) (string, error)
+	Downloads    func() (string, error)
 }
 
 type Server struct {
@@ -27,13 +37,15 @@ type Server struct {
 	cookieName string
 	hosts      [2]string
 	ln         net.Listener
+	jobs       *jobs
+	adding     *adding
 }
 
 // stopTimeout bounds how long Serve waits for requests in progress.
 const stopTimeout = 2 * time.Second
 
 func New(d Deps) (*Server, error) {
-	return &Server{d: d, key: secret(), cookie: secret()}, nil
+	return &Server{d: d, key: secret(), cookie: secret(), jobs: newJobs(), adding: newAdding()}, nil
 }
 
 // Listen opens the port (0 picks a free one) on the loopback interface and
@@ -55,11 +67,22 @@ func (s *Server) Serve(ctx context.Context) error {
 	srv := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(s.ln) }()
+	if s.d.ScanAtStart {
+		s.jobs.add("scan", s.rescan(false))
+	}
+	jobsStopped := make(chan struct{})
 	select {
 	case err := <-failed:
+		s.jobs.stop(stopTimeout)
 		return err
 	case <-ctx.Done():
+		go func() {
+			s.jobs.stop(stopTimeout)
+			s.adding.close()
+			close(jobsStopped)
+		}()
 	}
+	defer func() { <-jobsStopped }()
 	stop, cancel := context.WithTimeout(context.Background(), stopTimeout)
 	defer cancel()
 	if err := srv.Shutdown(stop); errors.Is(err, context.DeadlineExceeded) {

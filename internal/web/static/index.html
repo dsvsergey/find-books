@@ -20,9 +20,38 @@
     <option value="series" data-t="sortSeries"></option>
     <option value="year" data-t="sortYear"></option>
   </select>
+  <button id="add" aria-controls="add-box" aria-expanded="false" data-t="add"></button>
+  <button id="rescan" data-t-label="rescan">⟳</button>
   <button id="grid-view" data-t-label="viewGrid">▦</button>
   <button id="table-view" data-t-label="viewTable">☰</button>
 </header>
+<div id="stale" class="strip" hidden></div>
+<div id="progress" class="strip" role="status" hidden>
+  <span id="progress-text"></span>
+  <button id="cancel" data-t="cancel"></button>
+</div>
+<div id="summary" class="strip" role="status" hidden>
+  <div id="summary-text"></div>
+  <button id="summary-close" data-t="close"></button>
+</div>
+<section id="add-box" data-t-label="add" hidden>
+  <div class="line">
+    <button id="choose-files" class="primary" data-t="chooseFiles"></button>
+    <span><span data-t="toFolder"></span> <b id="main-dir"></b></span>
+    <button id="change-main" data-t="changeFolder"></button>
+    <button id="add-close" data-t="close"></button>
+  </div>
+  <p id="main-problem" class="problem" role="alert" hidden></p>
+  <div class="line">
+    <h2 data-t="downloads"></h2>
+    <span id="downloads-note" class="muted"></span>
+    <button id="select-new" data-t="selectNew"></button>
+    <button id="add-selected" class="primary"></button>
+  </div>
+  <div id="downloads"></div>
+  <input id="files" type="file" multiple hidden>
+</section>
+<div id="drop" hidden><span data-t="dropHere"></span></div>
 <div class="columns">
   <nav>
     <h2 data-t="libraries"></h2>

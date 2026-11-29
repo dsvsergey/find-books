@@ -141,7 +141,7 @@ func TestListShape(t *testing.T) {
 		t.Errorf("lang = %v", m["lang"])
 	}
 	libs := m["libraries"].([]any)
-	wantKeys(t, "library", libs[0], "id", "name", "volume", "online", "count")
+	wantKeys(t, "library", libs[0], "id", "name", "volume", "online", "count", "stale")
 	if l := libs[0].(map[string]any); l["name"] != "Моя" || l["volume"] != "Диск" || l["online"] != true || l["count"] != 2.0 {
 		t.Errorf("library = %v", l)
 	}

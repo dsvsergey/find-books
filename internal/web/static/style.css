@@ -85,6 +85,21 @@ aside li.hit { background: var(--hit); }
 .primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
 
+.strip { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; padding: 8px 16px; background: var(--soft); border-bottom: 1px solid var(--line); }
+.strip button { flex: none; }
+#summary-text p { margin: 0; overflow-wrap: anywhere; }
+#summary-text { max-height: 30vh; overflow: auto; }
+.problem { background: var(--bad-bg); color: var(--bad); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+#add-box { border-bottom: 1px solid var(--line); padding: 10px 16px; max-height: 50vh; overflow: auto; flex: none; }
+#add-box .line { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
+#add-box h2 { margin: 0; font-size: 14px; }
+#add-box b { overflow-wrap: anywhere; font-weight: 600; }
+#add-close { margin-left: auto; }
+#downloads label { display: grid; grid-template-columns: 20px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) 50px 80px minmax(0, 1.2fr); gap: 10px; padding: 5px 4px; border-bottom: 1px solid var(--line); align-items: center; }
+#downloads label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#downloads .bad { color: var(--bad); }
+#drop { position: fixed; inset: 12px; border: 3px dashed var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--bg) 85%, transparent); display: flex; align-items: center; justify-content: center; font-size: 22px; pointer-events: none; z-index: 5; }
+
 @media (max-width: 899px) {
   .columns { grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   nav { grid-row: 1 / 3; }

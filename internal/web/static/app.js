@@ -1,3 +1,4 @@
+import { setupAdding } from "./add.js";
 import { authorList, filterEntries, fold, formatHash, moveIndex, parseHash, pickFile, seriesList, sortEntries, tileColor } from "./logic.js";
 
 const CHUNK = 120;
@@ -129,7 +130,7 @@ async function runSearch() {
 // ---- the list
 
 function compute() {
-  if (found) return found.flatMap((f) => (byFile.has(f.key) ? [{ entry: byFile.get(f.key), works: f.works }] : []));
+  if (found) return found.flatMap((f) => (byFile.has(f.key) && (!state.only || state.only.has(f.key)) ? [{ entry: byFile.get(f.key), works: f.works }] : []));
   return sortEntries(filterEntries(entries, state), state.sort, state.desc, lang).map((entry) => ({ entry, works: [] }));
 }
 
@@ -150,12 +151,13 @@ async function refresh() {
 
 // keepFocus redraws and gives the keyboard focus to the new copy of what had
 // it (the same data-f), or to the list if that is gone.
-function keepFocus(draw) {
+function keepFocus(draw, fallback) {
   const f = document.activeElement?.dataset.f;
   draw();
   if (f === undefined) return;
   const e = [...document.querySelectorAll("[data-f]")].find((e) => e.dataset.f === f && !e.disabled);
   if (e) e.focus({ preventScroll: true });
+  else if (fallback) fallback.focus();
   else focusList();
 }
 
@@ -166,6 +168,7 @@ function drawBar() {
   const chips = [];
   if (state.author !== null) chips.push(chip(state.author || t("noAuthor"), { author: null }));
   if (state.series !== null) chips.push(chip(state.series, { series: null }));
+  if (state.only) chips.unshift(chip(t("justAdded"), { only: null }));
   $("chips").replaceChildren(el("span", { class: "count" }, String(shown.length)), ...chips);
 }
 
@@ -240,7 +243,7 @@ function colorTile(entry) {
 
 function coverOf(entry, eager) {
   if (!entry.cover) return colorTile(entry);
-  const img = el("img", { class: "cover", alt: "", decoding: "async", loading: eager ? "eager" : "lazy" });
+  const img = el("img", { class: "cover", alt: "", draggable: "false", decoding: "async", loading: eager ? "eager" : "lazy" });
   img.addEventListener("error", () => img.replaceWith(colorTile(entry)), { once: true });
   img.src = "/api/cover?" + new URLSearchParams({ key: entry.cover.key, v: entry.cover.ver });
   return img;
@@ -395,7 +398,7 @@ function drawSide() {
     el("button", { class: "item", "data-f": "lib " + change.lib, "aria-current": on ? "true" : false, onclick: () => apply(change) },
       el("span", {}, mark ? "○ " + name : name), el("span", { class: "count" }, String(count)));
   $("libs").replaceChildren(
-    item(t("allBooks"), entries.length, state.lib === null && state.author === null && state.series === null, { lib: null, author: null, series: null }),
+    item(t("allBooks"), entries.length, state.lib === null && state.author === null && state.series === null && !state.only, { lib: null, author: null, series: null, only: null }),
     ...libraries.map((l) => item(l.name, l.count, state.lib === l.id, { lib: l.id }, !l.online)));
   for (const b of [$("authors-tab"), $("series-tab")]) b.setAttribute("aria-expanded", String(b.dataset.side === side));
   $("side-box").hidden = !side;
@@ -427,6 +430,7 @@ async function refreshLibraries() {
     }
     const changed = JSON.stringify(d.libraries) !== JSON.stringify(libraries);
     libraries = d.libraries;
+    adding.drawStale();
     if (changed) keepFocus(() => { drawSide(); drawPanel(); });
   } catch {
     // the "stopped" strip already says it
@@ -474,13 +478,16 @@ function onKey(e) {
     $("q").focus();
     $("q").select();
   } else if (e.key === "Escape") {
-    if (e.target === $("side-filter") && $("side-filter").value) {
+    if (e.target.closest("#add-box")) adding.close();
+    else if (e.target === $("side-filter") && $("side-filter").value) {
       $("side-filter").value = "";
       drawNames();
     } else if (state.q) {
       $("q").value = "";
       apply({ q: "" });
-    } else apply({ author: null, series: null });
+    } else if (adding.close()) {
+      // the box for adding is what was closed
+    } else apply({ author: null, series: null, only: null });
   } else if (e.key === "ArrowDown" && e.target === $("q")) {
     focusList();
     if (selectedIndex() < 0) choose(0);
@@ -498,6 +505,21 @@ function onKey(e) {
 
 const focusList = () => (state.view === "table" ? $("table") : $("grid")).focus();
 
+const adding = setupAdding({
+  api, t, el, $, keepFocus,
+  lang: () => lang,
+  libraries: () => libraries,
+  changed: refreshLibraries,
+  // show puts just added books in sight.
+  async show(keys) {
+    await loadList();
+    const all = keys.map((k) => byFile.get(k)?.key).filter(Boolean);
+    $("q").value = "";
+    fileKey = "";
+    await apply({ q: "", lib: null, author: null, series: null, key: all[0] ?? state.key, only: all.length > 1 || state.only ? new Set([...(state.only ?? []), ...all]) : null });
+  },
+});
+
 async function start() {
   try {
     await loadList();
@@ -509,6 +531,7 @@ async function start() {
   $("q").value = state.q;
   wire();
   await refresh();
+  adding.start();
   document.body.classList.add("ready");
 }
 
