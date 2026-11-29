@@ -43,11 +43,14 @@ func initSchema(db *sql.DB, path string) error {
 		return fmt.Errorf("index %s: %w", path, err)
 	}
 	defer conn.Close()
-	// Cheap check without a write lock: an up-to-date index needs nothing.
+	// Cheap check without a write lock: an up-to-date index needs nothing, an
+	// unsupported one is rejected even while its writer is busy.
 	if v, err := readVersion(ctx, conn); err != nil {
 		return fmt.Errorf("index %s: %w", path, err)
 	} else if v == schemaVersion {
 		return nil
+	} else if err := checkVersion(v, path); err != nil {
+		return err
 	}
 	for {
 		done, err := migrateStep(ctx, conn, path)
@@ -58,6 +61,17 @@ func initSchema(db *sql.DB, path string) error {
 			return nil
 		}
 	}
+}
+
+// checkVersion rejects versions that no migration starts from.
+func checkVersion(v int, path string) error {
+	switch {
+	case v > schemaVersion:
+		return i18n.Errorf(nil, i18n.KeySchemaNewer, v, path)
+	case v < 0:
+		return versionError(v, path)
+	}
+	return nil
 }
 
 func readVersion(ctx context.Context, conn *sql.Conn) (int, error) {
@@ -85,12 +99,13 @@ func migrateStep(ctx context.Context, conn *sql.Conn, path string) (done bool, e
 	if err != nil {
 		return fail(err)
 	}
-	switch {
-	case v == schemaVersion:
+	if err := checkVersion(v, path); err != nil {
+		return false, err
+	}
+	switch v {
+	case schemaVersion:
 		return true, nil // someone else finished; the deferred rollback ends the empty tx
-	case v > schemaVersion:
-		return false, i18n.Errorf(nil, i18n.KeySchemaNewer, v, path)
-	case v == 0:
+	case 0:
 		// user_version 0 is a fresh file — unless it already has tables,
 		// i.e. it was made by a findbooks that did not set the version.
 		var n int

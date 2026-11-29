@@ -245,14 +245,7 @@ func TestMigrateConcurrentOpen(t *testing.T) {
 
 func TestOpenRejectsNewerVersion(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "index.db")
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(`PRAGMA user_version = 99`); err != nil {
-		t.Fatal(err)
-	}
-	db.Close()
+	setVersion(t, path, 99)
 	st, err := Open(path)
 	if err == nil {
 		st.Close()
@@ -261,5 +254,59 @@ func TestOpenRejectsNewerVersion(t *testing.T) {
 	msg := err.Error()
 	if !strings.Contains(msg, "оновіть findbooks") || strings.Contains(msg, "видаліть") || !strings.Contains(msg, "99") || !strings.Contains(msg, path) {
 		t.Fatalf("err = %q", msg)
+	}
+}
+
+func TestOpenRejectsNegativeVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "index.db")
+	setVersion(t, path, -1)
+	st, err := Open(path)
+	if err == nil {
+		st.Close()
+		t.Fatal("expected an error for schema version -1")
+	}
+	if want := versionError(-1, path); err.Error() != want.Error() {
+		t.Fatalf("err = %q, want %q", err, want)
+	}
+}
+
+// A newer index is rejected even while another process is writing to it.
+func TestOpenRejectsNewerVersionWithoutLock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "index.db")
+	st, err := Open(path) // a WAL file, as a newer findbooks leaves it
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	for _, q := range []string{`PRAGMA user_version = 99`, `BEGIN IMMEDIATE`} {
+		if _, err := st.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st2, err := Open(path)
+	if err == nil {
+		st2.Close()
+		t.Fatal("expected an error for schema version 99")
+	}
+	if !strings.Contains(err.Error(), "оновіть findbooks") {
+		t.Fatalf("err = %q", err)
+	}
+}
+
+func TestMigrationsReachSchemaVersion(t *testing.T) {
+	if len(migrations) != schemaVersion-1 {
+		t.Fatalf("%d migrations for schema version %d", len(migrations), schemaVersion)
+	}
+}
+
+func setVersion(t *testing.T, path string, v int) {
+	t.Helper()
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(fmt.Sprintf(`PRAGMA user_version = %d`, v)); err != nil {
+		t.Fatal(err)
 	}
 }

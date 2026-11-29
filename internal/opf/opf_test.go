@@ -2,6 +2,7 @@ package opf
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -197,6 +198,36 @@ func TestParseDescription(t *testing.T) {
 		}
 		if p.Description != c.want {
 			t.Errorf("%s: Description = %q, want %q", name, p.Description, c.want)
+		}
+	}
+}
+
+func TestParseDescriptionTagCase(t *testing.T) {
+	const doc = `<package xmlns:dc="x"><metadata><dc:description>%s</dc:description></metadata></package>`
+	for in, want := range map[string]string{
+		`<P>A</P><P>B</P>`:         "A\n\nB",
+		`<Div>A</Div>B`:            "A\n\nB",
+		`<p>A<BR/>B<Br></Br>C</p>`: "A\nB\nC",
+		`A<EM>B</EM>C`:             "ABC",
+	} {
+		p, err := Parse(strings.NewReader(fmt.Sprintf(doc, in)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Description != want {
+			t.Errorf("%s: %q, want %q", in, p.Description, want)
+		}
+	}
+}
+
+// Only a description is replayed; other elements need no events.
+func TestEventsOnlyForDescription(t *testing.T) {
+	for name, want := range map[string]int{"description": 2, "title": 0, "meta": 0} {
+		e := &element{name: name}
+		e.addText("a")
+		e.nested("p")
+		if len(e.events) != want || e.text.String() != "a" {
+			t.Errorf("%s: %d events, want %d; text %q", name, len(e.events), want, e.text.String())
 		}
 	}
 }

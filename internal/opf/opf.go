@@ -52,8 +52,7 @@ func Parse(r io.Reader) (*Package, error) {
 			s.start(t, depth)
 		case xml.CharData:
 			if s.cur != nil {
-				s.cur.text.Write(t)
-				s.cur.events = append(s.cur.events, event{text: string(t)})
+				s.cur.addText(string(t))
 			}
 		case xml.EndElement:
 			s.end(t.Name.Local, depth)
@@ -109,7 +108,7 @@ type element struct {
 	attrs []xml.Attr
 	depth int
 	text  strings.Builder
-	// events replay the content, including nested elements, for descriptions.
+	// events replay the content of a description, including nested elements.
 	events    []event
 	hasNested bool
 }
@@ -161,7 +160,7 @@ func (s *state) start(t xml.StartElement, depth int) {
 }
 
 func (s *state) end(name string, depth int) {
-	if s.cur != nil && depth > s.cur.depth && name != "br" {
+	if s.cur != nil && depth > s.cur.depth && !strings.EqualFold(name, "br") {
 		s.cur.nested(name)
 	}
 	if s.cur != nil && s.cur.depth == depth {
@@ -173,9 +172,23 @@ func (s *state) end(name string, depth int) {
 	}
 }
 
+// replayed reports whether the content of e is kept as events.
+func (e *element) replayed() bool { return e.name == "description" }
+
+func (e *element) addText(s string) {
+	e.text.WriteString(s)
+	if e.replayed() {
+		e.events = append(e.events, event{text: s})
+	}
+}
+
+// nested handles a start or end tag inside e; names are case-insensitive as
+// in HTML.
 func (e *element) nested(name string) {
 	e.hasNested = true
+	name = strings.ToLower(name)
 	switch {
+	case !e.replayed():
 	case name == "br":
 		e.events = append(e.events, event{br: true})
 	case blockTags[name]:

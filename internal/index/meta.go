@@ -13,7 +13,9 @@ type CoverRecord struct {
 	Data          []byte
 }
 
-// BookMeta is the descriptive data of one book, without its works.
+// BookMeta is the descriptive data of one book, without its works. Book IDs change
+// whenever a book is re-read (its row is replaced), so they must not be kept
+// as lasting keys.
 type BookMeta struct {
 	Title, Authors, Year, Annotation, Series, SeriesNum, Genres, Lang string
 	HasCover                                                          bool

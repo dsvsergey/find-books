@@ -146,6 +146,7 @@ func TestParseCoverBad(t *testing.T) {
 		t.Errorf("book not parsed: %+v", b)
 	}
 
+	setMaxCover(t, 3000)
 	big := base64.StdEncoding.EncodeToString(make([]byte, maxCoverBytes+1))
 	p = writeFile(t, "b.fb2", bookWithCover(`l:href="#c.jpg"`, `<binary id="c.jpg">`+big+`</binary><binary id="d">AAAA</binary>`))
 	b, err = ParseFileWithCover(p)
@@ -190,24 +191,9 @@ func totalAlloc(t *testing.T, fn func(string) (*Book, error), path string) (*Boo
 // A cover binary far over the limit must stop accumulating at the limit
 // instead of being copied whole first.
 func TestParseCoverHugeStopsAccumulating(t *testing.T) {
-	if testing.Short() {
-		t.Skip("writes a 40 MB file")
-	}
-	const size = 40 << 20
-	head := bookWithCover(`l:href="#c.jpg"`, "")
-	head = strings.TrimSuffix(head, "</FictionBook>") + `<binary id="c.jpg">`
-	p := filepath.Join(t.TempDir(), "huge.fb2")
-	f, err := os.Create(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	chunk := strings.Repeat("A", 1<<20)
-	f.WriteString(head)
-	for n := 0; n < size; n += len(chunk) {
-		f.WriteString(chunk)
-	}
-	f.WriteString("</binary></FictionBook>")
-	f.Close()
+	setMaxCover(t, 1<<20)
+	const size = 4 << 20 // three times the limit of 4/3 MB in base64
+	p := writeFile(t, "huge.fb2", bookWithCover(`l:href="#c.jpg"`, `<binary id="c.jpg">`+strings.Repeat("A", size)+`</binary>`))
 
 	_, plain := totalAlloc(t, ParseFile, p)
 	b, withCover := totalAlloc(t, ParseFileWithCover, p)
@@ -217,7 +203,16 @@ func TestParseCoverHugeStopsAccumulating(t *testing.T) {
 	if len(b.Sections) != 1 {
 		t.Errorf("sections lost")
 	}
-	if extra := int64(withCover) - int64(plain); extra > 100<<20 {
-		t.Errorf("cover parsing allocated %d MB more than ParseFile", extra>>20)
+	// The buffer doubles up to the limit: 3.4 MB in all; without it 20 MB.
+	extra := int64(withCover) - int64(plain)
+	t.Logf("%d KB more than ParseFile", extra>>10)
+	if extra > 6<<20 {
+		t.Errorf("cover parsing allocated %d KB more than ParseFile", extra>>10)
 	}
+}
+
+func setMaxCover(t *testing.T, n int) {
+	old := maxCoverBytes
+	maxCoverBytes = n
+	t.Cleanup(func() { maxCoverBytes = old })
 }

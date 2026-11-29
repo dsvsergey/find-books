@@ -88,7 +88,12 @@ func testEjected(t *testing.T, books, at, stored int, kept, leaveEmpty bool) {
 	if err := st.MarkScanned(lib.ID, time.Unix(1000, 0)); err != nil {
 		t.Fatal(err)
 	}
-	before := filesOf(t, st, lib)
+	for i := range books { // a new mtime tells which books are written again
+		p := filepath.Join(root, fmt.Sprintf("%03d.fb2", i))
+		if err := os.Chtimes(p, time.Unix(2000, 0), time.Unix(2000, 0)); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	var restore func()
 	if at == 0 {
@@ -122,7 +127,7 @@ func testEjected(t *testing.T, books, at, stored int, kept, leaveEmpty bool) {
 	}
 	rewritten := 0
 	for rel, f := range after {
-		if f.BookID != before[rel].BookID {
+		if f.MTime == 2000 {
 			rewritten++
 		}
 		m, err := st.BookMeta(f.BookID)
