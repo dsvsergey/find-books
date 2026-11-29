@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"path"
+	"strings"
 
 	"findbooks/internal/textnorm"
 )
@@ -88,7 +89,7 @@ func putBook(tx *sql.Tx, libraryID int64, b BookRecord) error {
 			return err
 		}
 	}
-	bookText := textnorm.Normalize(b.Title + " " + folderOf(b.RelPath))
+	text := bookText(b)
 	for i, w := range b.Works {
 		res, err := tx.Exec(`INSERT INTO works(book_id, ord, title, author, tree_path) VALUES (?, ?, ?, ?, ?)`,
 			bookID, i, w.Title, w.Author, w.TreePath)
@@ -100,11 +101,26 @@ func putBook(tx *sql.Tx, libraryID int64, b BookRecord) error {
 			return err
 		}
 		if _, err := tx.Exec(`INSERT INTO works_fts(rowid, title, author, book_title) VALUES (?, ?, ?, ?)`,
-			workID, textnorm.Normalize(w.Title), textnorm.Normalize(w.Author), bookText); err != nil {
+			workID, textnorm.Normalize(w.Title), textnorm.Normalize(w.Author), text); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// bookText is what finds every work of the book: its title and folder and,
+// except for FB2, the file name - the metadata of other formats may hide it
+// behind a title such as "Unknown".
+func bookText(b BookRecord) string {
+	text := b.Title
+	if b.Format != "fb2" {
+		name := path.Base(b.RelPath)
+		stem := strings.TrimSuffix(name, path.Ext(name))
+		if textnorm.Normalize(stem) != textnorm.Normalize(b.Title) {
+			text += " " + stem
+		}
+	}
+	return textnorm.Normalize(text + " " + folderOf(b.RelPath))
 }
 
 func folderOf(rel string) string {
