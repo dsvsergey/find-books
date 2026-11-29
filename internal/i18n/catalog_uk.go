@@ -105,6 +105,9 @@ var catalogUK = map[Key]string{
 
 	KeyWebGone:        "Цієї книги вже немає в індексі",
 	KeyWebIndexFailed: "Не вдалося прочитати індекс",
+	KeyWebCanceled:    "Скасовано",
+	KeyWebJobFailed:   "Щось пішло не так",
+	KeyWebNoJob:       "Скасовувати нічого",
 	KeyWebForbidden:   "Відкрийте адресу, яку надрукувала команда \"findbooks web\"",
 	KeyWebUnsupported: "На цій системі це поки недоступно",
 	KeyWebOpenFailed:  "Не вдалося відкрити %s",

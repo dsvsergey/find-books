@@ -105,6 +105,9 @@ var catalogEN = map[Key]string{
 
 	KeyWebGone:        "This book is no longer in the index",
 	KeyWebIndexFailed: "Could not read the index",
+	KeyWebCanceled:    "Canceled",
+	KeyWebJobFailed:   "Something went wrong",
+	KeyWebNoJob:       "There is nothing to cancel",
 	KeyWebForbidden:   "Open the address that \"findbooks web\" printed",
 	KeyWebUnsupported: "This is not available on this system yet",
 	KeyWebOpenFailed:  "Could not open %s",

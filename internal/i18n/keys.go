@@ -115,6 +115,9 @@ const (
 	KeyWebUnsupported
 	KeyWebOpenFailed
 	KeyWebForbidden
+	KeyWebCanceled
+	KeyWebJobFailed
+	KeyWebNoJob
 	KeyCmdWebShort
 	KeyFlagPort
 	KeyFlagNoOpen
