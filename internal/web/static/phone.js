@@ -2,6 +2,7 @@
 import { formatSize, minutesLeft } from "./logic.js";
 
 const POLL = 1000;
+const MISSES = 3; // failed polls in a row that mean findbooks is gone
 
 // setupPhone wires the window. page is what it needs from the rest of the page.
 export function setupPhone(page) {
@@ -12,6 +13,7 @@ export function setupPhone(page) {
   let id = ""; // of the share shown or asked for
   let request = null; // in progress
   let timer = 0;
+  let missed = 0;
   let live = false; // the address shown can be used
 
   // ids are made here: a share can be closed before findbooks has answered.
@@ -33,6 +35,7 @@ export function setupPhone(page) {
   }
 
   function setState(message, name) {
+    const focused = document.activeElement;
     if ($("phone-state").textContent !== message) $("phone-state").textContent = message;
     $("phone-state").className = name;
     live = ["waiting", "opened", "done", "broken"].includes(name);
@@ -40,6 +43,8 @@ export function setupPhone(page) {
     $("phone-minutes").hidden = !live;
     $("phone-new").hidden = live || name === "busy";
     $("phone-copy").disabled = !live && name !== "nonet" && name !== "nolisten";
+    // what is hidden or disabled now must not take the keyboard along
+    if (box.contains(focused) && (focused.disabled || !focused.checkVisibility())) $("phone-close").focus();
   }
 
   function drawState({ state, left }) {
@@ -63,6 +68,7 @@ export function setupPhone(page) {
     const before = id;
     const mine = (id = newID());
     request = new AbortController();
+    missed = 0;
     note("", false);
     setState(t("phonePreparing"), "busy");
     // the old address must die even if the new one fails to appear
@@ -104,10 +110,13 @@ export function setupPhone(page) {
     try {
       s = await api("/api/share?" + new URLSearchParams({ id: mine }));
     } catch (err) {
-      if (mine === id) failed(err);
+      if (mine !== id) return;
+      if (err.shown || ++missed >= MISSES) failed(err);
+      else timer = setTimeout(poll, POLL, mine);
       return;
     }
     if (mine !== id) return;
+    missed = 0;
     drawState(s);
     if (s.state !== "closed") timer = setTimeout(poll, POLL, mine);
   }

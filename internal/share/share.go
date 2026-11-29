@@ -94,7 +94,7 @@ func Start(ip netip.Addr, b Book, it *Item, o Options) (*Share, error) {
 		key: base64.RawURLEncoding.EncodeToString(key), host: ln.Addr().String(),
 		deadline: o.Now().Round(0).Add(o.Life),
 	}
-	s.srv = &http.Server{Handler: s, ReadHeaderTimeout: o.idle, IdleTimeout: o.idle, MaxHeaderBytes: 16 << 10}
+	s.srv = &http.Server{Handler: s, ReadHeaderTimeout: o.idle, IdleTimeout: o.idle, MaxHeaderBytes: 16 << 10, DisableGeneralOptionsHandler: true}
 	s.timer = time.AfterFunc(o.Life, s.Close)
 	go s.srv.Serve(limit(ln, maxConns))
 	return s, nil

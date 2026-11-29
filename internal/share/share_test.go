@@ -502,3 +502,33 @@ func TestStartRefusesEverywhere(t *testing.T) {
 		}
 	}
 }
+
+// net/http answers "OPTIONS *" by itself unless told not to.
+func TestOptionsStar(t *testing.T) {
+	e := start(t, "b.epub", 10, Book{}, Options{})
+	for _, more := range []string{"", "Content-Length: 4000\r\n"} {
+		c, err := net.Dial("tcp", e.host)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		fmt.Fprintf(c, "OPTIONS * HTTP/1.1\r\nHost: evil\r\n%s\r\n", more)
+		c.SetReadDeadline(time.Now().Add(2 * time.Second))
+		b, err := io.ReadAll(c)
+		if err != nil || !bytes.HasPrefix(b, []byte("HTTP/1.1 404")) {
+			t.Errorf("%q: %q %v", more, b, err)
+			continue
+		}
+		resp, _ := http.ReadResponse(bufio.NewReader(bytes.NewReader(b)), nil)
+		checkHeaders(t, resp.Header)
+	}
+}
+
+// Comparing with a time that has no monotonic part goes by the wall clock,
+// which runs while the computer sleeps.
+func TestDeadlineIsWallClock(t *testing.T) {
+	e := start(t, "b.epub", 10, Book{}, Options{})
+	if e.deadline != e.deadline.Round(0) {
+		t.Errorf("deadline %v has a monotonic part", e.deadline)
+	}
+}
