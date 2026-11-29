@@ -24,14 +24,25 @@ const (
 	MaxBytes = 20 << 20
 	// MaxPixels is the largest accepted decoded image, in pixels.
 	MaxPixels = 50_000_000
+	// MaxSide is the largest accepted width or height, in pixels: scaling a
+	// very long image takes far more memory than its pixels.
+	MaxSide = 20_000
+
+	// An image with more pixels is decoded and scaled in one of largeSlots.
+	largePixels = 8_000_000
 
 	maxWidth    = 300
 	maxHeight   = 450
 	jpegQuality = 80
 )
 
-// ErrTooLarge means the image exceeds MaxBytes or MaxPixels and was not decoded.
+// ErrTooLarge means the image exceeds MaxBytes, MaxPixels or MaxSide and
+// was not decoded.
 var ErrTooLarge = errors.New("cover: image too large")
+
+// largeSlots limits how many large images are in memory at once: decoding one
+// may take hundreds of megabytes.
+var largeSlots = make(chan struct{}, 2)
 
 // Thumb is an encoded thumbnail.
 type Thumb struct {
@@ -64,8 +75,16 @@ func Thumbnail(data []byte) (th Thumb, err error) {
 	if cfg.Width <= 0 || cfg.Height <= 0 {
 		return Thumb{}, errors.New("cover: empty image")
 	}
-	if int64(cfg.Width)*int64(cfg.Height) > MaxPixels {
+	if cfg.Width > MaxSide || cfg.Height > MaxSide {
 		return Thumb{}, ErrTooLarge
+	}
+	pixels := int64(cfg.Width) * int64(cfg.Height)
+	if pixels > MaxPixels {
+		return Thumb{}, ErrTooLarge
+	}
+	if pixels > largePixels {
+		largeSlots <- struct{}{}
+		defer func() { <-largeSlots }()
 	}
 	src, err := decode(data)
 	if err != nil {

@@ -11,7 +11,10 @@ import (
 	"image/jpeg"
 	"image/png"
 	"os"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 )
 
 func gradient(w, h int) *image.RGBA {
@@ -131,6 +134,19 @@ func TestThumbnailLimits(t *testing.T) {
 	if _, err := Thumbnail(pngHeader(10000, 10000)); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("oversized pixels: got %v, want ErrTooLarge", err)
 	}
+	old := decode
+	defer func() { decode = old }()
+	decode = func([]byte) (image.Image, error) { return gradient(10, 10), nil }
+	for _, c := range []struct {
+		w, h uint32
+		ok   bool
+	}{
+		{1, MaxSide, true}, {MaxSide, 1, true}, {1, MaxSide + 1, false}, {MaxSide + 1, 1, false}, {1, 30_000_000, false},
+	} {
+		if _, err := Thumbnail(pngHeader(c.w, c.h)); c.ok && err != nil || !c.ok && !errors.Is(err, ErrTooLarge) {
+			t.Errorf("%dx%d: %v", c.w, c.h, err)
+		}
+	}
 }
 
 func TestThumbnailGarbage(t *testing.T) {
@@ -146,4 +162,100 @@ func TestThumbnailRecovers(t *testing.T) {
 	if _, err := Thumbnail(encodePNG(t, gradient(10, 10))); err == nil {
 		t.Error("want error from panicking decoder")
 	}
+}
+
+// blockingImage calls block when it is first read, that is, while it is being
+// scaled.
+type blockingImage struct {
+	image.Image
+	once  *sync.Once
+	block func()
+}
+
+func (m blockingImage) At(x, y int) color.Color {
+	m.once.Do(m.block)
+	return m.Image.At(x, y)
+}
+
+// At most 2 large images are in memory at once, from decoding to scaling.
+func TestThumbnailLargeConcurrency(t *testing.T) {
+	const calls = 8
+	for _, c := range []struct {
+		name    string
+		w, h    uint32
+		scaling bool // block while scaling, not while decoding
+		want    int64
+	}{
+		{"large decoding", 4001, 2000, false, 2},
+		{"large scaling", 4001, 2000, true, 2},
+		{"small decoding", 4000, 2000, false, calls},
+		{"small scaling", 4000, 2000, true, calls},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				swapSemaphore(t)
+				old := decode
+				defer func() { decode = old }()
+				var entered atomic.Int64
+				release := make(chan struct{})
+				block := func() {
+					entered.Add(1)
+					<-release
+				}
+				decode = func([]byte) (image.Image, error) {
+					m := image.Image(image.NewGray(image.Rect(0, 0, 2, 2)))
+					if c.scaling {
+						return blockingImage{m, new(sync.Once), block}, nil
+					}
+					block()
+					return m, nil
+				}
+				var wg sync.WaitGroup
+				for range calls {
+					wg.Go(func() {
+						if _, err := Thumbnail(pngHeader(c.w, c.h)); err != nil {
+							t.Error(err)
+						}
+					})
+				}
+				synctest.Wait() // every call is done, blocked or waiting its turn
+				if n := entered.Load(); n != c.want {
+					t.Errorf("%d images at once, want %d", n, c.want)
+				}
+				close(release)
+				wg.Wait()
+				if n := entered.Load(); n != calls {
+					t.Errorf("%d of %d calls ran", n, calls)
+				}
+			})
+		})
+	}
+}
+
+// A failing large image gives up its place.
+func TestThumbnailLargeReleases(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		swapSemaphore(t)
+		old := decode
+		defer func() { decode = old }()
+		for i := range 10 {
+			decode = func([]byte) (image.Image, error) {
+				if i%2 == 0 {
+					panic("boom")
+				}
+				return nil, errors.New("bad")
+			}
+			if _, err := Thumbnail(pngHeader(5000, 5000)); err == nil {
+				t.Error("want error")
+			}
+		}
+	})
+}
+
+// swapSemaphore replaces the semaphore with one that belongs to the synctest
+// bubble of the caller; a wait on it that cannot end fails the test.
+func swapSemaphore(t *testing.T) {
+	old := largeSlots
+	largeSlots = make(chan struct{}, cap(old))
+	t.Cleanup(func() { largeSlots = old })
 }
