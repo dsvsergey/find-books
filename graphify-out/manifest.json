@@ -955,13 +955,13 @@
     "semantic_hash": ""
   },
   "internal/share/share.go": {
-    "mtime": 1795992019.5497053,
-    "ast_hash": "63b75c0fb90f67f5cd5dd1d72adc78e9",
+    "mtime": 1795993183.6810212,
+    "ast_hash": "78e094b8848aea2656615b6de1409a9b",
     "semantic_hash": ""
   },
   "internal/share/share_test.go": {
-    "mtime": 1795992018.9737165,
-    "ast_hash": "63533f2b7dd4230635cb3bcb2e12494d",
+    "mtime": 1795993177.2474322,
+    "ast_hash": "686a0a29aaa978eb94c4e2046ca554b5",
     "semantic_hash": ""
   },
   "internal/web/phone.go": {
@@ -975,8 +975,8 @@
     "semantic_hash": ""
   },
   "internal/web/static/phone.js": {
-    "mtime": 1795992622.4697404,
-    "ast_hash": "ba4529b7c0cf5c60d28c89a8195ab7aa",
+    "mtime": 1795993199.604915,
+    "ast_hash": "ad53d8f9dbac51785bb3c43e11caa818",
     "semantic_hash": ""
   },
   ".superpowers/sdd/2026-11-30-phone/full.txt": {
@@ -985,8 +985,8 @@
     "semantic_hash": ""
   },
   ".superpowers/sdd/2026-11-30-phone/progress.md": {
-    "mtime": 1795992511.539248,
-    "ast_hash": "8092af1f85e37b9fbc699abc9a0dcdf4",
+    "mtime": 1795992741.956409,
+    "ast_hash": "064ab886fe97faea24b6d0ffe4c51749",
     "semantic_hash": ""
   },
   ".superpowers/sdd/2026-11-30-phone/t5.txt": {
