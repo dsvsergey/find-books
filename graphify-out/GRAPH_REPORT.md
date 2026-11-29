@@ -1,16 +1,16 @@
 # Graph Report - find-books  (2026-11-29)
 
 ## Corpus Check
-- 121 files · ~102,862 words
+- 154 files · ~332,296 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1121 nodes · 2538 edges · 74 communities (54 shown, 20 thin omitted)
-- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 425 edges (avg confidence: 0.8)
+- 1414 nodes · 3234 edges · 91 communities (61 shown, 30 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 484 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `43e22438`
+- Built from commit: `796bb382`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -82,87 +82,103 @@
 - [[_COMMUNITY_Final fix wave report|Final fix wave report]]
 - [[_COMMUNITY_Final fix wave — featbook-metadata, base 22c2f75|Final fix wave — feat/book-metadata, base 22c2f75]]
 - [[_COMMUNITY_.renderLibraries|.renderLibraries]]
+- [[_COMMUNITY_findbooks — бібліотека в браузері (крок 2а)|findbooks — бібліотека в браузері (крок 2а)]]
+- [[_COMMUNITY_lang_test.go|lang_test.go]]
+- [[_COMMUNITY_libraries.go|libraries.go]]
+- [[_COMMUNITY_execute_test.go|execute_test.go]]
+- [[_COMMUNITY_model.go|model.go]]
+- [[_COMMUNITY_resolveLang|resolveLang]]
+- [[_COMMUNITY_js_test.go|js_test.go]]
+- [[_COMMUNITY_SDD ledger — plan docssuperpowersplans2026-11-29-web-library|SDD ledger — plan: docs/superpowers/plans/2026-11-29-web-library.md]]
+- [[_COMMUNITY_task-1-brief|task-1-brief.md]]
+- [[_COMMUNITY_task-2-brief|task-2-brief.md]]
+- [[_COMMUNITY_task-3-brief|task-3-brief.md]]
+- [[_COMMUNITY_task-4-brief|task-4-brief.md]]
+- [[_COMMUNITY_task-5-brief|task-5-brief.md]]
+- [[_COMMUNITY_task-6-brief|task-6-brief.md]]
+- [[_COMMUNITY_task-7-brief|task-7-brief.md]]
+- [[_COMMUNITY_task-8-brief|task-8-brief.md]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `Errorf()` - 46 edges
-2. `libModel()` - 37 edges
-3. `T()` - 36 edges
-4. `New()` - 36 edges
+1. `Errorf()` - 47 edges
+2. `T()` - 41 edges
+3. `libModel()` - 37 edges
+4. `Library` - 33 edges
 5. `press()` - 33 edges
 6. `drain()` - 32 edges
-7. `Library` - 31 edges
-8. `Hit` - 23 edges
-9. `searched()` - 22 edges
-10. `Run()` - 21 edges
+7. `Hit` - 26 edges
+8. `searched()` - 22 edges
+9. `Run()` - 21 edges
+10. `Model` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `main()` --calls--> `Execute()`  [INFERRED]
   cmd/findbooks/main.go → internal/cli/root.go
 - `ChooseFolder()` --calls--> `Errorf()`  [INFERRED]
   internal/platform/platform_darwin.go → internal/i18n/i18n.go
+- `TestGenres()` --calls--> `GenreName()`  [INFERRED]
+  internal/catalog/catalog_test.go → internal/catalog/genres.go
 - `newAddCmd()` --calls--> `runScan()`  [INFERRED]
   internal/cli/add.go → internal/cli/progress.go
-- `newAddCmd()` --calls--> `T()`  [INFERRED]
-  internal/cli/add.go → internal/i18n/i18n.go
-- `newAddCmd()` --calls--> `Register()`  [INFERRED]
-  internal/cli/add.go → internal/libman/libman.go
+- `newAddCmd()` --calls--> `exactArgs()`  [INFERRED]
+  internal/cli/add.go → internal/cli/root.go
 
 ## Import Cycles
 - None detected.
 
-## Communities (74 total, 20 thin omitted)
+## Communities (91 total, 30 thin omitted)
 
 ### Community 0 - "NewRootCmd"
-Cohesion: 0.26
-Nodes (12): Work, allKnown(), containsAll(), Book, hasGivenName(), isNoise(), matchAuthor(), newWork() (+4 more)
+Cohesion: 0.07
+Nodes (35): tw, Work, BookMeta, BookRecord, CoverRecord, WorkRecord, allKnown(), containsAll() (+27 more)
 
 ### Community 1 - "Parse"
-Cohesion: 0.13
-Nodes (35): options, charsetReader(), Reader, Parse(), T, TestAuthorNameFallsBackToNick(), TestParseCollection(), TestParseFileZip() (+27 more)
+Cohesion: 0.06
+Nodes (49): Decoder, annotation, Author, Book, options, Section, attr(), charsetReader() (+41 more)
 
 ### Community 2 - "Hit"
-Cohesion: 0.17
-Nodes (12): Hit, Cmd, job, Msg, Model, Actions, Backend, langSavedMsg (+4 more)
+Cohesion: 0.29
+Nodes (4): Cmd, job, Msg, Model
 
 ### Community 3 - "model_test.go"
-Cohesion: 0.15
-Nodes (40): Cmd, KeyPressMsg, Model, T, key(), newModel(), searched(), settle() (+32 more)
+Cohesion: 0.13
+Nodes (46): New(), Cmd, KeyPressMsg, Model, T, key(), newModel(), searched() (+38 more)
 
 ### Community 4 - "Task 7: Incremental Parallel Library Scanning"
-Cohesion: 0.07
-Nodes (44): CancelFunc, Library, Context, Store, Register(), Scan(), Store, T (+36 more)
+Cohesion: 0.06
+Nodes (48): progressBar, Library, Command, Model, Store, Time, Writer, newProgressBar() (+40 more)
 
 ### Community 5 - "scan.go"
-Cohesion: 0.10
-Nodes (59): BookMeta, BookRecord, CoverRecord, FileStamp, WorkRecord, bookText(), folderOf(), Store (+51 more)
+Cohesion: 0.08
+Nodes (85): FileInfo, FileStamp, eject(), filesOf(), Store, T, testEjected(), TestRunRetriesUnreadableSidecar() (+77 more)
 
 ### Community 6 - "Library"
 Cohesion: 0.11
 Nodes (27): Attr, attr(), CharsetReader(), collapse(), Builder, Reader, StartElement, Parse() (+19 more)
 
 ### Community 7 - "Task 4: Extract Works from FB2 Section Tree - Report"
-Cohesion: 0.11
-Nodes (60): Key, Current(), T, TestCatalogComplete(), TestErrorf(), TestParse(), TestProblemFilesHeading(), TestSetAndT() (+52 more)
+Cohesion: 0.15
+Nodes (52): Current(), ansiStrip(), ctrlG(), Cmd, Model, T, TestCtrlGClearsStatus(), TestCtrlGIgnoredWhileChoosing() (+44 more)
 
 ### Community 8 - "Task 5 Implementation Report: SQLite FTS5 Store"
-Cohesion: 0.09
-Nodes (35): Conn, Lang, localizedError, Errorf(), Parse(), Set(), checkVersion(), connectRetry() (+27 more)
+Cohesion: 0.07
+Nodes (44): Conn, Key, Lang, localizedError, GenreName(), Errorf(), Key, Parse() (+36 more)
 
 ### Community 9 - "mustHits"
 Cohesion: 0.18
 Nodes (15): closeEnd(), Builder, hasPrefixFold(), isLetter(), isNameChar(), isSpace(), lowerASCII(), parseTag() (+7 more)
 
 ### Community 10 - "Task 1 Report: Module Scaffold and Platform Package"
-Cohesion: 0.24
-Nodes (22): changed(), Load(), Supported(), chuzhieHit(), T, TestLoadChangedFileIsStale(), TestLoadEmptyBookTitleUsesFileStem(), TestLoadNotCollectionShowsWholeBook() (+14 more)
+Cohesion: 0.08
+Nodes (42): Block, BlockKind, Hit, Query, blockKind(), Book, parser, Reader (+34 more)
 
 ### Community 11 - "Task 6 Report: Прив'язка бібліотеки до тому"
-Cohesion: 0.15
-Nodes (36): FileInfo, checkRoot(), collect(), deletions(), formatOf(), Context, Store, hasZipFB2Suffix() (+28 more)
+Cohesion: 0.07
+Nodes (59): HandlerFunc, Store, T, jpg(), keysOf(), newLib(), results(), TestActionErrors() (+51 more)
 
 ### Community 12 - "Task 2: textnorm Package Implementation Report"
-Cohesion: 0.23
-Nodes (8): Decoder, Author, Book, Section, attr(), Builder, parser, StartElement
+Cohesion: 0.10
+Nodes (65): base, e(), order(), titles(), act(), api(), apply(), byKey (+57 more)
 
 ### Community 13 - "Task 3: FB2 Parser — Report"
 Cohesion: 0.18
@@ -193,16 +209,16 @@ Cohesion: 0.14
 Nodes (13): extract, fb2, findbooks — перегляд тексту твору в TUI, i18n, index, preview (новий пакет), tui, Компоненти (+5 more)
 
 ### Community 20 - "cli_test.go"
-Cohesion: 0.26
-Nodes (19): Book, File, ParseFile(), readCover(), readEntry(), rootfile(), epubWith(), T (+11 more)
+Cohesion: 0.28
+Nodes (18): Book, ParseFile(), readCover(), readEntry(), rootfile(), epubWith(), T, makeEPUB() (+10 more)
 
 ### Community 22 - "Model"
 Cohesion: 0.15
 Nodes (12): Global Constraints, Review Focus, Task 1: fb2 — розбір з текстом секцій, Task 2: extract — секція кожного твору, Task 3: index — позиція твору і відбиток файлу в Hit, Task 4: preview — завантаження тексту твору, Task 5: tui — рендер тексту і тексти i18n, Task 6: tui — екран перегляду (+4 more)
 
 ### Community 25 - "findbooks"
-Cohesion: 0.14
-Nodes (12): findbooks, Install, Language, Libraries in the TUI, findbooks, Бібліотеки в TUI, Використання, Встановлення (+4 more)
+Cohesion: 0.12
+Nodes (14): findbooks, Install, Language, Libraries in the TUI, The library in the browser, findbooks, Бібліотека в браузері, Бібліотеки в TUI (+6 more)
 
 ### Community 26 - "SDD ledger — plan: docs/superpowers/plans/2026-09-29-findbooks.md"
 Cohesion: 0.26
@@ -225,8 +241,8 @@ Cohesion: 0.17
 Nodes (11): Book Metadata and Covers Implementation Plan, Global Constraints, Review Focus, Task 1: Міграції, схема 2, читання й запис даних, Task 2: Мініатюри, Task 3: FB2 — метадані й обкладинка, Task 4: OPF та EPUB, Task 5: Супровід Calibre (+3 more)
 
 ### Community 32 - "SDD ledger — plan: docs/superpowers/plans/2026-09-29-i18n.md"
-Cohesion: 0.19
-Nodes (6): annotation, collapse(), annotationBreak(), Builder, parser, StartElement
+Cohesion: 0.08
+Nodes (45): Entry, File, groupKey, Key, BookFile, Build(), entry(), EntryOf() (+37 more)
 
 ### Community 40 - "task-1-brief.md"
 Cohesion: 0.20
@@ -237,56 +253,52 @@ Cohesion: 0.14
 Nodes (13): add Calibre folder, Database size, Interpretation / concerns, Measured facts, Migration, Per library (SQL, after update + add), README (steps 1, 4, 5), Real data safety (+5 more)
 
 ### Community 42 - "runScan"
-Cohesion: 0.19
-Nodes (10): progressBar, Command, Model, Store, Time, Writer, newProgressBar(), runScan() (+2 more)
+Cohesion: 0.13
+Nodes (13): app, Command, newAddCmd(), scanIncompleteError(), Command, newRemoveCmd(), closeStore(), Store (+5 more)
 
 ### Community 43 - "task-3-brief.md"
-Cohesion: 0.22
-Nodes (11): jsonHit, Command, newListCmd(), onlineMark(), noLibraries(), Command, Writer, newSearchCmd() (+3 more)
+Cohesion: 0.25
+Nodes (9): jsonHit, Command, newListCmd(), onlineMark(), Command, Writer, newSearchCmd(), writeJSON() (+1 more)
 
 ### Community 46 - "task-4-brief.md"
 Cohesion: 0.29
 Nodes (6): Files, Fix round 1: concurrent Open, Implemented, Self-review, Task 1 report, TDD evidence
 
-### Community 47 - "Task 2 & 3 Implementation Report"
-Cohesion: 0.23
-Nodes (5): scanIncomplete, T(), Model, Model, View
-
 ### Community 48 - "NewRootCmd"
-Cohesion: 0.05
-Nodes (65): app, langSource, main(), Config, Command, newAddCmd(), scanIncompleteError(), copyFixture() (+57 more)
+Cohesion: 0.15
+Nodes (15): main(), Command, newConfigCmd(), exactArgs(), Execute(), exitCode(), Command, Writer (+7 more)
 
 ### Community 51 - "newAddCmd"
 Cohesion: 0.50
 Nodes (3): Fix round 1, Fix round 2, Task 4 report: OPF and EPUB
 
 ### Community 52 - "mustHits"
-Cohesion: 0.12
-Nodes (32): Query, countRows(), Store, T, TestBookMetaAndCover(), Store, MatchExpr(), Store (+24 more)
+Cohesion: 0.15
+Nodes (32): T, TestBookFiles(), TestSearchWhere(), countRows(), Store, T, TestBookMetaAndCover(), Store (+24 more)
 
 ### Community 53 - "fb2_test.go"
-Cohesion: 0.33
-Nodes (10): Locate(), relToMount(), Root(), T, skipUnlessDarwin(), TestFilePathJoinsSlashPath(), TestLocateAndRootRoundTrip(), TestLocateRejectsFileAndMissing() (+2 more)
+Cohesion: 0.40
+Nodes (14): copyFixture(), T, newLibrary(), run(), skipUnlessDarwin(), TestAddArgCountError(), TestAddDuplicateName(), TestAddScanFailureHintsUpdate() (+6 more)
 
 ### Community 56 - "Block"
 Cohesion: 0.33
-Nodes (9): Book, Reader, ParseText(), ParseTextFile(), T, TestParseKeepsNoText(), TestParseTextBlocks(), TestParseTextFileZipAndCP1251() (+1 more)
+Nodes (11): Buffer, syncBuffer, fakeOpen(), get(), T, runWeb(), TestWebKeepsGoingWithoutABrowser(), TestWebNoOpen() (+3 more)
 
 ### Community 66 - "Normalize"
-Cohesion: 0.24
-Nodes (5): Normalize(), T, TestNormalize(), rank(), rankSource
+Cohesion: 0.15
+Nodes (12): Browser Library Implementation Plan (step 2a), Global Constraints, Review Focus, Task 1: Дані для списку й спільне ранжування, Task 2: Каталог записів, Task 3: Сервер і захист, Task 4: API, Task 5: Логіка сторінки (+4 more)
 
 ### Community 67 - ".openPreview"
 Cohesion: 0.33
 Nodes (5): Cmd, KeyPressMsg, Model, previewTextWidth(), previewMsg
 
 ### Community 68 - "extract_test.go"
-Cohesion: 0.42
-Nodes (8): tw, T, plain(), sec(), TestIsNoise(), TestMatchAuthor(), TestWorks(), TestWorksSections()
+Cohesion: 0.33
+Nodes (6): Cmd, Context, KeyPressMsg, Msg, Model, listen()
 
 ### Community 69 - "Block"
 Cohesion: 0.39
-Nodes (4): Block, BlockKind, blockKind(), parser
+Nodes (10): Config, TestExecuteBadConfigLang(), Load(), Path(), Save(), T, reset(), TestLoadCorrupt() (+2 more)
 
 ### Community 70 - "renderBlocks"
 Cohesion: 0.42
@@ -300,25 +312,53 @@ Nodes (7): A, B, C, Concerns, D, Final fix wave report, Full checks at HEAD
 Cohesion: 0.33
 Nodes (5): A. Scan safety (one commit), B. Memory (one commit), C. Search (one commit), D. Small fixes (one commit), Final fix wave — feat/book-metadata, base 22c2f75
 
+### Community 73 - ".renderLibraries"
+Cohesion: 0.22
+Nodes (6): scanIncomplete, T(), jobStatus(), reportLine(), Model, Model
+
+### Community 74 - "findbooks — бібліотека в браузері (крок 2а)"
+Cohesion: 0.17
+Nodes (11): findbooks — бібліотека в браузері (крок 2а), Вигляд (власник обрав макет А), Записи, Лишається розробникові, Мета і навіщо, Не цілі, Помилки, Пошук (+3 more)
+
+### Community 75 - "lang_test.go"
+Cohesion: 0.36
+Nodes (9): T, TestConfigLang(), TestConfigLangEnvOverrideNote(), TestConfigLangEnvOverrideNoteSuppressedWhenMatching(), TestConfigNoSubcommandShowsHelp(), TestConfigUnknownSubcommandFails(), TestEnglishByDefault(), TestLangFlagSwitchesOutput() (+1 more)
+
+### Community 76 - "libraries.go"
+Cohesion: 0.29
+Nodes (6): CancelFunc, folderMsg, job, librariesMsg, quitTimeoutMsg, removedMsg
+
+### Community 77 - "execute_test.go"
+Cohesion: 0.48
+Nodes (5): captureStdout(), T, TestExecuteBadEnvLang(), TestExecuteBadLangFlag(), TestExecuteLangFlagWithConfigLangShow()
+
+### Community 78 - "model.go"
+Cohesion: 0.33
+Nodes (6): Backend, langSavedMsg, resultsMsg, screen, Searcher, searchMsg
+
+### Community 80 - "js_test.go"
+Cohesion: 0.67
+Nodes (3): T, TestLogicJS(), TestStaticHasNoUnsafeDOM()
+
 ## Knowledge Gaps
-- **162 isolated node(s):** `findbooks`, `jsonHit`, `quitTimeoutMsg`, `folderMsg`, `removedMsg` (+157 more)
+- **203 isolated node(s):** `findbooks`, `jsonHit`, `quitTimeoutMsg`, `folderMsg`, `removedMsg` (+198 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Errorf()` connect `Task 5 Implementation Report: SQLite FTS5 Store` to `Parse`, `Task 7: Incremental Parallel Library Scanning`, `scan.go`, `Library`, `Task 4: Extract Works from FB2 Section Tree - Report`, `Task 1 Report: Module Scaffold and Platform Package`, `task-3-brief.md`, `Task 6 Report: Прив'язка бібліотеки до тому`, `Task 2 & 3 Implementation Report`, `NewRootCmd`, `platform_darwin.go`, `cli_test.go`, `fb2_test.go`, `SDD ledger — plan: docs/superpowers/plans/2026-09-29-findbooks.md`, `task-1-brief.md`?**
-  _High betweenness centrality (0.221) - this node is a cross-community bridge._
-- **Why does `New()` connect `Task 4: Extract Works from FB2 Section Tree - Report` to `Parse`, `Hit`, `model_test.go`, `Task 7: Incremental Parallel Library Scanning`, `scan.go`, `Library`, `.openPreview`, `Task 5 Implementation Report: SQLite FTS5 Store`, `runScan`, `Task 2 & 3 Implementation Report`, `NewRootCmd`, `platform_darwin.go`, `cli_test.go`, `task-1-brief.md`?**
-  _High betweenness centrality (0.218) - this node is a cross-community bridge._
-- **Why does `Parse()` connect `Library` to `Task 5 Implementation Report: SQLite FTS5 Store`, `SDD ledger — plan: docs/superpowers/plans/2026-09-29-findbooks.md`, `Task 4: Extract Works from FB2 Section Tree - Report`?**
+- **Why does `Errorf()` connect `Task 5 Implementation Report: SQLite FTS5 Store` to `NewRootCmd`, `Parse`, `Task 7: Incremental Parallel Library Scanning`, `scan.go`, `Library`, `Task 4: Extract Works from FB2 Section Tree - Report`, `.renderLibraries`, `runScan`, `task-3-brief.md`, `Task 1 Report: Module Scaffold and Platform Package`, `NewRootCmd`, `platform_darwin.go`, `cli_test.go`, `fb2_test.go`, `SDD ledger — plan: docs/superpowers/plans/2026-09-29-findbooks.md`, `task-1-brief.md`?**
+  _High betweenness centrality (0.260) - this node is a cross-community bridge._
+- **Why does `T()` connect `.renderLibraries` to `SDD ledger — plan: docs/superpowers/plans/2026-09-29-i18n.md`, `Hit`, `model_test.go`, `Task 7: Incremental Parallel Library Scanning`, `scan.go`, `renderBlocks`, `Task 4: Extract Works from FB2 Section Tree - Report`, `Task 5 Implementation Report: SQLite FTS5 Store`, `extract_test.go`, `runScan`, `task-3-brief.md`, `.openPreview`, `Task 2 & 3 Implementation Report`, `NewRootCmd`?**
   _High betweenness centrality (0.119) - this node is a cross-community bridge._
-- **Are the 42 inferred relationships involving `Errorf()` (e.g. with `.AddLibrary()` and `.ExtractVersion()`) actually correct?**
-  _`Errorf()` has 42 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Library` connect `Task 7: Incremental Parallel Library Scanning` to `SDD ledger — plan: docs/superpowers/plans/2026-09-29-i18n.md`, `Hit`, `extract_test.go`, `scan.go`, `Task 5 Implementation Report: SQLite FTS5 Store`, `Task 6 Report: Прив'язка бібліотеки до тому`, `libraries.go`, `mustHits`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+- **Are the 43 inferred relationships involving `Errorf()` (e.g. with `.AddLibrary()` and `.ExtractVersion()`) actually correct?**
+  _`Errorf()` has 43 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 37 inferred relationships involving `T()` (e.g. with `.Error()` and `newAddCmd()`) actually correct?**
+  _`T()` has 37 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 6 inferred relationships involving `libModel()` (e.g. with `TestCtrlGIgnoredWhileChoosing()` and `TestCtrlGIgnoredWhileJobRunning()`) actually correct?**
   _`libModel()` has 6 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 32 inferred relationships involving `T()` (e.g. with `.Error()` and `newAddCmd()`) actually correct?**
-  _`T()` has 32 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 32 inferred relationships involving `New()` (e.g. with `TestExitCode()` and `TestScanIncompleteErrorMessage()`) actually correct?**
-  _`New()` has 32 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 3 inferred relationships involving `press()` (e.g. with `TestCtrlGIgnoredWhileChoosing()` and `TestCtrlGIgnoredWhileJobRunning()`) actually correct?**
+  _`press()` has 3 INFERRED edges - model-reasoned connections that need verification._

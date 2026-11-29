@@ -35,8 +35,8 @@
     "semantic_hash": ""
   },
   "internal/cli/root.go": {
-    "mtime": 1790706583.7926025,
-    "ast_hash": "9a454a5127a8518a0139e0cef8f5a25e",
+    "mtime": 1795973511.5911615,
+    "ast_hash": "b6ef71b73f3f629d41db7229cc4ec5a2",
     "semantic_hash": ""
   },
   "internal/cli/search.go": {
@@ -85,8 +85,8 @@
     "semantic_hash": ""
   },
   "internal/index/search.go": {
-    "mtime": 1790715779.8966682,
-    "ast_hash": "0a0e7c40678b43cf1ee0f229c9c65fee",
+    "mtime": 1795973275.116048,
+    "ast_hash": "444cf5ba60610b10a31cbc47c8e55e56",
     "semantic_hash": ""
   },
   "internal/index/search_test.go": {
@@ -165,18 +165,13 @@
     "semantic_hash": ""
   },
   "internal/tui/model.go": {
-    "mtime": 1790715779.899963,
-    "ast_hash": "903ae4d13bf5e78a2effa7b1763e7aca",
+    "mtime": 1795972910.401782,
+    "ast_hash": "303502f510a4feffbc67947aed92adbb",
     "semantic_hash": ""
   },
   "internal/tui/model_test.go": {
     "mtime": 1790715779.900498,
     "ast_hash": "1403d76f6006cc6759cc9db64e819a70",
-    "semantic_hash": ""
-  },
-  "internal/tui/rank.go": {
-    "mtime": 1790694909.1782172,
-    "ast_hash": "f4e400d94fd95a813eec290303412e25",
     "semantic_hash": ""
   },
   "internal/tui/run.go": {
@@ -190,8 +185,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795967574.0697343,
-    "ast_hash": "51b08b922b2ed9a03ec0d9beabce74f5",
+    "mtime": 1795973511.592367,
+    "ast_hash": "dfa93b11c60bb2de57478a2ed1ce01ed",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-09-29-findbooks.md": {
@@ -285,13 +280,13 @@
     "semantic_hash": ""
   },
   "internal/i18n/catalog_en.go": {
-    "mtime": 1795965512.5507119,
-    "ast_hash": "f4a3e0e3d26c28b534ab2f825578a2bd",
+    "mtime": 1795973511.6016912,
+    "ast_hash": "bd6d8ce6a16f9642beac49e1105f93fe",
     "semantic_hash": ""
   },
   "internal/i18n/catalog_uk.go": {
-    "mtime": 1795965512.5509884,
-    "ast_hash": "bae620dd6911d02f889f6a242436edd1",
+    "mtime": 1795973511.6017282,
+    "ast_hash": "b42544ad4e034ba392cb29dd973cb7ef",
     "semantic_hash": ""
   },
   "internal/i18n/i18n.go": {
@@ -305,8 +300,8 @@
     "semantic_hash": ""
   },
   "internal/i18n/keys.go": {
-    "mtime": 1795963635.385622,
-    "ast_hash": "b594e6aaf05d1327d1cd6a4b92fd51a5",
+    "mtime": 1795973511.5902913,
+    "ast_hash": "f69c2d61400687fa83ee94b5d38c6fa9",
     "semantic_hash": ""
   },
   "internal/index/main_test.go": {
@@ -345,8 +340,8 @@
     "semantic_hash": ""
   },
   "README.uk.md": {
-    "mtime": 1795967574.0700963,
-    "ast_hash": "33a91f06254536cb6b198b195e39e2bc",
+    "mtime": 1795973511.592567,
+    "ast_hash": "327fc6266e0d283ebef77ab2bb31c362",
     "semantic_hash": ""
   },
   "internal/fb2/text.go": {
@@ -607,6 +602,321 @@
   ".superpowers/sdd/2026-11-29-metadata/task-7-report.md": {
     "mtime": 1795965883.1514516,
     "ast_hash": "f04f5bf42fabc4a5a64af0b2853c27ac",
+    "semantic_hash": ""
+  },
+  "internal/catalog/catalog.go": {
+    "mtime": 1795972975.3561132,
+    "ast_hash": "198084bb1210045721a55fa51231c65a",
+    "semantic_hash": ""
+  },
+  "internal/catalog/catalog_test.go": {
+    "mtime": 1795972974.9054992,
+    "ast_hash": "816144c146d1c2d3dd4ae088c9266db6",
+    "semantic_hash": ""
+  },
+  "internal/catalog/genres.go": {
+    "mtime": 1795972975.5578377,
+    "ast_hash": "27d39a1514970b74bb5c23d71095c935",
+    "semantic_hash": ""
+  },
+  "internal/catalog/key.go": {
+    "mtime": 1795972975.3454359,
+    "ast_hash": "2e061249d03dfb9e87237c8bb9825a15",
+    "semantic_hash": ""
+  },
+  "internal/cli/web.go": {
+    "mtime": 1795973511.4267242,
+    "ast_hash": "cb294158f86eab5023a60ca5936689c7",
+    "semantic_hash": ""
+  },
+  "internal/cli/web_test.go": {
+    "mtime": 1795973510.9417243,
+    "ast_hash": "f2245476d21c40a1e9ff8a3b549ad902",
+    "semantic_hash": ""
+  },
+  "internal/index/list.go": {
+    "mtime": 1795972910.1869748,
+    "ast_hash": "eaa9c299bf4a4b19816b1d1a611da652",
+    "semantic_hash": ""
+  },
+  "internal/index/list_test.go": {
+    "mtime": 1795973274.6367686,
+    "ast_hash": "394250d055e90488dbe458873ba4270a",
+    "semantic_hash": ""
+  },
+  "internal/rank/rank.go": {
+    "mtime": 1795972910.3662035,
+    "ast_hash": "a2caa6bc671a5b4b6fbde507e4ca6d3f",
+    "semantic_hash": ""
+  },
+  "internal/rank/rank_test.go": {
+    "mtime": 1795972909.6065688,
+    "ast_hash": "e1a47305017a8a3cbf8003b05f5770cf",
+    "semantic_hash": ""
+  },
+  "internal/web/actions.go": {
+    "mtime": 1795973200.0632834,
+    "ast_hash": "6b8d711c13202d5e4c9adaf8e570366d",
+    "semantic_hash": ""
+  },
+  "internal/web/api.go": {
+    "mtime": 1795973275.1164315,
+    "ast_hash": "3caf05eb686a98250c7014c852d0e531",
+    "semantic_hash": ""
+  },
+  "internal/web/api_test.go": {
+    "mtime": 1795973200.0631166,
+    "ast_hash": "df5a4f25f03e395c829d908c6942ccc2",
+    "semantic_hash": ""
+  },
+  "internal/web/embed.go": {
+    "mtime": 1795973031.266096,
+    "ast_hash": "3e0b649e3cdf39314feb47a156c333d3",
+    "semantic_hash": ""
+  },
+  "internal/web/js_test.go": {
+    "mtime": 1795973732.951445,
+    "ast_hash": "44f0ea72c1e50f197ee824d58569ac55",
+    "semantic_hash": ""
+  },
+  "internal/web/jstest/logic.test.mjs": {
+    "mtime": 1795973451.661653,
+    "ast_hash": "2b48f557baed32d2d7fbfa54882a0e02",
+    "semantic_hash": ""
+  },
+  "internal/web/page_test.go": {
+    "mtime": 1795973671.765125,
+    "ast_hash": "79f9b589f20387ac8ca40bef88470bc1",
+    "semantic_hash": ""
+  },
+  "internal/web/security.go": {
+    "mtime": 1795973114.0974867,
+    "ast_hash": "a162d5399372f5edb259fafcafba0105",
+    "semantic_hash": ""
+  },
+  "internal/web/server.go": {
+    "mtime": 1795973175.4985878,
+    "ast_hash": "e4f4b3ec490be5fb7f4e1d284742ff55",
+    "semantic_hash": ""
+  },
+  "internal/web/server_test.go": {
+    "mtime": 1795973114.097655,
+    "ast_hash": "d5c1a4ea5143b8d6faec98cc4e8c6733",
+    "semantic_hash": ""
+  },
+  "internal/web/static/app.js": {
+    "mtime": 1795973835.7541585,
+    "ast_hash": "c03df21b8f9d7c1ece45ff1197d2551f",
+    "semantic_hash": ""
+  },
+  "internal/web/static/logic.js": {
+    "mtime": 1795973453.2296546,
+    "ast_hash": "f71b484980b9f6a34bdb8f2c9e68d541",
+    "semantic_hash": ""
+  },
+  "internal/web/text.go": {
+    "mtime": 1795973458.944537,
+    "ast_hash": "ccb8798b7ec1da74f14ea193c9ddb2ca",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/layout.html": {
+    "mtime": 1795971805.6288266,
+    "ast_hash": "cb0311b11025101b327d3bc19ca196f7",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/progress.md": {
+    "mtime": 1795973595.0016978,
+    "ast_hash": "43a10dfd94c8f9b2b6b2facbd8da3bb8",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-1-brief.md": {
+    "mtime": 1795972879.5609422,
+    "ast_hash": "c6c4669ffd3e0fd228a83ca0181eeee1",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-2-brief.md": {
+    "mtime": 1795972974.8616467,
+    "ast_hash": "b2ae564d231acf629b4dd3e0c80c3b96",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-3-brief.md": {
+    "mtime": 1795973027.9781964,
+    "ast_hash": "c75fae4764e7ac3790ddbeb61fe1f904",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-4-brief.md": {
+    "mtime": 1795973120.0688262,
+    "ast_hash": "43117334a6e04e0f1973119f4c306b4f",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-5-brief.md": {
+    "mtime": 1795973340.8748,
+    "ast_hash": "4895fd56c521aa75d6efa909c25057d9",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-6-brief.md": {
+    "mtime": 1795973455.103362,
+    "ast_hash": "9ce7ec11464fdd46834d237ea951eacf",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-7-brief.md": {
+    "mtime": 1795973510.8891363,
+    "ast_hash": "806f39da5e13b5880d5e5b445ba89aed",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/2026-11-29-web-library/task-8-brief.md": {
+    "mtime": 1795973595.073133,
+    "ast_hash": "5cfb1f79e0e5c35ae8c17f361e30de75",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-11-29-web-library.md": {
+    "mtime": 1795972221.6081123,
+    "ast_hash": "819cec9f7b65b824c0d7e8286287b99f",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-11-29-findbooks-web-library-design.md": {
+    "mtime": 1795972070.1110597,
+    "ast_hash": "eaf49f470eefb966fe49cac66fd2c47f",
+    "semantic_hash": ""
+  },
+  "internal/web/static/index.html": {
+    "mtime": 1795973673.3981578,
+    "ast_hash": "86c2b4b7310803c90153fa406704892d",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-11948.jpg": {
+    "mtime": 1795971805.6235723,
+    "ast_hash": "4027a57a70d6391e13a94d97b773432a",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-11975.jpg": {
+    "mtime": 1795971805.6240816,
+    "ast_hash": "717b04934beedf18ef4297fbd0a33eeb",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12014.jpg": {
+    "mtime": 1795971805.6244063,
+    "ast_hash": "07839b0bb732bcdc811bb27d95d5f5dc",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12053.jpg": {
+    "mtime": 1795971805.6245542,
+    "ast_hash": "d05a95d717a57a85dc82a89477f5ebd5",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12112.jpg": {
+    "mtime": 1795971805.624902,
+    "ast_hash": "6bac1b5494487abfd131da280eb8caf0",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12147.jpg": {
+    "mtime": 1795971805.6253731,
+    "ast_hash": "ffc669a8b6688fb1e22ca47b1c4ac8d5",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12186.jpg": {
+    "mtime": 1795971805.625706,
+    "ast_hash": "88d1ff25084c073bf3d70e35ce7248db",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12238.jpg": {
+    "mtime": 1795971805.6258652,
+    "ast_hash": "5f121415e69aab721d98d9735366fb98",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12271.jpg": {
+    "mtime": 1795971805.625974,
+    "ast_hash": "7953b98884924e62325e2dd5da0223f6",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12324.jpg": {
+    "mtime": 1795971805.62622,
+    "ast_hash": "9fe68df0de48f5c29534436ccad3c0b2",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12380.jpg": {
+    "mtime": 1795971805.6266277,
+    "ast_hash": "9de60c024644c420e8fc63af64c25e28",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12418.jpg": {
+    "mtime": 1795971805.6270366,
+    "ast_hash": "76dbadad0b93b6417d3b35bb44bd7faf",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12464.jpg": {
+    "mtime": 1795971805.6273706,
+    "ast_hash": "507a8793bfad3670f46eba0b61aba8a5",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12501.jpg": {
+    "mtime": 1795971805.6279051,
+    "ast_hash": "abc2dccc19a547345167ccbda18fea54",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12540.jpg": {
+    "mtime": 1795971805.628068,
+    "ast_hash": "c5973cf2a5c898d01c9ca4b2f0c70127",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12629.jpg": {
+    "mtime": 1795971805.6283393,
+    "ast_hash": "1ba50e3a22450956a25cfed8277b2167",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12685.jpg": {
+    "mtime": 1795971805.628452,
+    "ast_hash": "fc41eafc77aecee224eebf6e0681eb83",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/85059-1795971786/content/cover-12722.jpg": {
+    "mtime": 1795971805.628543,
+    "ast_hash": "9b3333291d026f0ac80b5eef05dc1f15",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/dark.png": {
+    "mtime": 1795973915.3699012,
+    "ast_hash": "3153a30a1e153137cd5c631fad2b99bf",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/grid-plain.png": {
+    "mtime": 1795973915.3711545,
+    "ast_hash": "a266566cc58c908567d12bc98222fb77",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/narrow.png": {
+    "mtime": 1795973915.371923,
+    "ast_hash": "3765f8e08227f132a3769147b06352e4",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/offline.png": {
+    "mtime": 1795973915.3741405,
+    "ast_hash": "94dabb3509f638137cfc023b342b8959",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/search-collection.png": {
+    "mtime": 1795973915.3752959,
+    "ast_hash": "3d131950a9f5966453e21d616c4f725c",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/series.png": {
+    "mtime": 1795973915.3767645,
+    "ast_hash": "940b2b6fae099e69de84773942f4d426",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/stopped.png": {
+    "mtime": 1795973915.3778057,
+    "ast_hash": "7411f36e8fbc1ee19693412339c6d50b",
+    "semantic_hash": ""
+  },
+  ".superpowers/brainstorm/shots-2a/table.png": {
+    "mtime": 1795973915.3784585,
+    "ast_hash": "3662f5c054d8b5626fc62cbc3b8fbf94",
+    "semantic_hash": ""
+  },
+  "internal/web/static/icon.svg": {
+    "mtime": 1795973673.2613397,
+    "ast_hash": "076e6e17a0b3891fa0b0edbcda8fa1e6",
     "semantic_hash": ""
   }
 }
