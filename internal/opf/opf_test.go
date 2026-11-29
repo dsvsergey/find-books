@@ -46,7 +46,7 @@ func TestParseCalibre(t *testing.T) {
 	if got := strings.Join(p.Subjects, "|"); got != "Класика|Роман" {
 		t.Errorf("Subjects = %q", got)
 	}
-	if p.Description != "<p>Опис</p>" {
+	if p.Description != "Опис" {
 		t.Errorf("Description = %q", p.Description)
 	}
 	if p.Series != "Серія А" || p.SeriesNum != "2.0" {
@@ -176,5 +176,27 @@ func TestParseTooLarge(t *testing.T) {
 	ok := `<package><metadata/></package>`
 	if _, err := Parse(strings.NewReader(ok)); err != nil {
 		t.Fatalf("under limit: %v", err)
+	}
+}
+
+func TestParseDescription(t *testing.T) {
+	for name, c := range map[string]struct{ in, want string }{
+		"nested":         {"<p>A</p><p>B</p>", "A\n\nB"},
+		"nested br":      {"x<br/>y", "x\ny"},
+		"nested literal": {"<p>1 < 2 &amp;lt;b&amp;gt;</p>", "1 < 2 &lt;b&gt;"},
+		"escaped":        {"&lt;p&gt;A&lt;/p&gt;&lt;p&gt;B&lt;/p&gt;", "A\n\nB"},
+		"plain":          {"one\n\ntwo", "one\n\ntwo"},
+	} {
+		src := `<package><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description>` + c.in + `</dc:description></metadata></package>`
+		if name == "nested literal" {
+			src = strings.Replace(src, "1 < 2", "1 &lt; 2", 1)
+		}
+		p, err := Parse(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if p.Description != c.want {
+			t.Errorf("%s: Description = %q, want %q", name, p.Description, c.want)
+		}
 	}
 }

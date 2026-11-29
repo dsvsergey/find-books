@@ -1,6 +1,10 @@
 package opf
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestPlainText(t *testing.T) {
 	for _, c := range []struct{ name, in, want string }{
@@ -18,6 +22,49 @@ func TestPlainText(t *testing.T) {
 	} {
 		if got := PlainText(c.in); got != c.want {
 			t.Errorf("%s: PlainText(%q) = %q, want %q", c.name, c.in, got, c.want)
+		}
+	}
+}
+
+func TestPlainTextRegressions(t *testing.T) {
+	for _, c := range []struct{ name, in, want string }{
+		{"script with folding rune", "<script>" + strings.Repeat("Ⱥ", 20) + "</script>x", "x"},
+		{"upper script", "a<SCRIPT>zz</Script>b", "ab"},
+		{"literal b", "if a <b and c> d then", "if a <b and c> d then"},
+		{"literal p", "a <p или q > r", "a <p или q > r"},
+		{"unclosed script", "use <script> tag here", "use tag here"},
+		{"unclosed style", "x <style> y", "x y"},
+		{"unclosed comment", "a <!-- b", "a b"},
+		{"head dropped", "<html><head><title>T</title></head><body><p>x</p></body></html>", "x"},
+		{"unclosed head", "<head>t<p>x", "t\n\nx"},
+		{"doctype", "<!DOCTYPE html><p>x</p>", "x"},
+		{"office", "<p><o:p></o:p>a <q>b</q> <del>c</del></p>", "a b c"},
+		{"attrs", `<p class="a b" id=x style='c>d'>t</p>`, "t"},
+		{"self closing", "a<br />b<hr/>c", "a\nb\n\nc"},
+		{"attr without value", "<input disabled> x", "<input disabled> x"},
+		{"closing with attrs", "a </b c=d> e", "a </b c=d> e"},
+	} {
+		if got := PlainText(c.in); got != c.want {
+			t.Errorf("%s: PlainText(%q) = %q, want %q", c.name, c.in, got, c.want)
+		}
+	}
+}
+
+func TestPlainTextLinear(t *testing.T) {
+	const mb = 1 << 20
+	for name, unit := range map[string]string{
+		"comment":      "<!--",
+		"script":       "<script></script>",
+		"open tag":     "<p ",
+		"open script":  "<script>",
+		"doctype":      "<!DOCTYPE ",
+		"quoted attrs": "<p a='",
+	} {
+		in := strings.Repeat(unit, mb/len(unit))
+		start := time.Now()
+		PlainText(in)
+		if d := time.Since(start); d > 5*time.Second {
+			t.Errorf("%s: %v for 1 MB", name, d)
 		}
 	}
 }

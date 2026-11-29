@@ -178,3 +178,12 @@ func TestParseFileBroken(t *testing.T) {
 		}
 	}
 }
+
+func TestParseFileContainerCharset(t *testing.T) {
+	c := strings.Replace(container, `version="1.0"?>`, `version="1.0" encoding="us-ascii"?>`, 1)
+	p := epubWith(t, "c.jpg", map[string][]byte{"META-INF/container.xml": []byte(c), "OEBPS/c.jpg": []byte("J")})
+	b, err := ParseFile(p)
+	if err != nil || b.Title != "Книга" {
+		t.Fatalf("%v %+v", err, b)
+	}
+}

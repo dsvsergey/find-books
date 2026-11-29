@@ -80,6 +80,7 @@ func ParseFile(path string) (*Book, error) {
 // rootfile returns the full-path of the first rootfile in container.xml.
 func rootfile(data []byte) (string, error) {
 	d := xml.NewDecoder(bytes.NewReader(data))
+	d.CharsetReader = opf.CharsetReader
 	for {
 		tok, err := d.Token()
 		if err == io.EOF {

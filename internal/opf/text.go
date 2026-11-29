@@ -6,26 +6,36 @@ import (
 	"unicode"
 )
 
-// blockTags end a paragraph; they are the only tags besides br that matter.
-var blockTags = map[string]bool{
-	"p": true, "div": true, "h1": true, "h2": true, "h3": true, "h4": true, "h5": true,
-	"h6": true, "li": true, "ul": true, "ol": true, "blockquote": true, "pre": true,
-	"table": true, "tr": true, "section": true, "article": true, "hr": true,
-	"dl": true, "dt": true, "dd": true, "header": true, "footer": true,
-}
+// maxTag bounds how far a single "<" is followed while deciding whether it
+// starts a tag, so that hostile input costs linear time overall.
+const maxTag = 64 << 10
 
-var inlineTags = map[string]bool{
-	"a": true, "b": true, "i": true, "u": true, "em": true, "strong": true, "span": true,
-	"font": true, "small": true, "big": true, "sub": true, "sup": true, "s": true,
-	"strike": true, "code": true, "cite": true, "td": true, "th": true, "tbody": true,
-	"thead": true, "body": true, "html": true, "center": true, "img": true,
+var blockTags = setOf("p div h1 h2 h3 h4 h5 h6 li ul ol blockquote pre table tr section article hr dl dt dd header footer main figure figcaption nav aside address form fieldset tbody thead tfoot caption details summary body html")
+
+// inlineTags are the remaining HTML elements; their tags are dropped and
+// their text is kept.
+var inlineTags = setOf("a abbr acronym applet area audio b base basefont bdi bdo big button canvas center cite code col colgroup data datalist del dfn dialog dir em embed font frame frameset i iframe img input ins kbd label legend link map mark menu meta meter noframes noscript object optgroup option output param picture progress q rp rt ruby s samp select slot small source span strike strong sub sup svg td template textarea th time title track tt u var video wbr")
+
+// droppedTags lose their content when the element is closed.
+var droppedTags = setOf("script style head")
+
+func setOf(names string) map[string]bool {
+	m := map[string]bool{}
+	for _, n := range strings.Fields(names) {
+		m[n] = true
+	}
+	return m
 }
 
 // PlainText turns a description, which may be HTML or plain text with bare
 // "<" and "&", into text. Paragraphs are separated by "\n\n", <br> by "\n".
-// A blank line in plain text is a paragraph break.
+// A blank line in plain text is a paragraph break. "<...>" is markup only
+// when it names an HTML element (or a namespaced one such as o:p) and has
+// well-formed name=value attributes; anything else stays literal.
 func PlainText(s string) string {
 	w := &textWriter{}
+	var noComment, noGT bool
+	noClose := map[string]bool{}
 	for len(s) > 0 {
 		i := strings.IndexByte(s, '<')
 		if i < 0 {
@@ -34,64 +44,193 @@ func PlainText(s string) string {
 		}
 		w.text(s[:i])
 		s = s[i:]
-		n, name, closing := tagAt(s)
-		if n == 0 {
+		switch {
+		case strings.HasPrefix(s, "<!--"):
+			if !noComment {
+				if e := strings.Index(s[4:], "-->"); e >= 0 {
+					s = s[4+e+3:]
+					continue
+				}
+				noComment = true
+			}
+			s = s[4:] // unclosed: drop the opener only
+			continue
+		case hasPrefixFold(s, "<!doctype") || strings.HasPrefix(s, "<?"):
+			if !noGT {
+				if e := strings.IndexByte(s, '>'); e >= 0 {
+					s = s[e+1:]
+					continue
+				}
+				noGT = true
+			}
 			w.text("<")
 			s = s[1:]
 			continue
 		}
+		t, ok := parseTag(s)
+		if !ok {
+			w.text("<")
+			s = s[1:]
+			continue
+		}
+		s = s[t.n:]
 		switch {
-		case name == "!--":
-		case name == "br":
+		case t.name == "br":
 			w.br()
-		case blockTags[name]:
+		case blockTags[t.name]:
 			w.flush()
-		case (name == "script" || name == "style") && !closing:
-			// Skip the element body up to its closing tag.
-			if end := strings.Index(strings.ToLower(s[n:]), "</"+name); end >= 0 {
-				n += end
+		case droppedTags[t.name] && !t.closing && !t.self && !noClose[t.name]:
+			if k := closeEnd(s, t.name); k >= 0 {
+				s = s[k:]
 			} else {
-				n = len(s)
+				noClose[t.name] = true // unclosed: only the opener goes
 			}
 		}
-		s = s[n:]
 	}
-	w.flush()
-	return strings.Join(w.paras, "\n\n")
+	return w.result()
 }
 
-// tagAt reports the length of the known HTML tag, comment or declaration
-// that s starts with, its lower-case name and whether it is a closing tag.
-// Length 0 means the "<" is ordinary text.
-func tagAt(s string) (n int, name string, closing bool) {
-	if strings.HasPrefix(s, "<!--") {
-		end := strings.Index(s[4:], "-->")
-		if end < 0 {
-			return 0, "", false
+func hasPrefixFold(s, prefix string) bool {
+	return len(s) >= len(prefix) && lowerASCII(s[:len(prefix)]) == prefix
+}
+
+func lowerASCII(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + 32
 		}
-		return 4 + end + 3, "!--", false
 	}
-	j := 1
-	if j < len(s) && s[j] == '/' {
-		closing = true
-		j++
+	return string(b)
+}
+
+// closeEnd returns the offset just past the next </name> tag in s, or -1.
+func closeEnd(s, name string) int {
+	pat := "</" + name
+	for from := 0; from < len(s); {
+		k := strings.IndexByte(s[from:], '<')
+		if k < 0 {
+			return -1
+		}
+		p := from + k
+		from = p + 1
+		if len(s)-p < len(pat) || lowerASCII(s[p:p+len(pat)]) != pat {
+			continue
+		}
+		if q := p + len(pat); q < len(s) && isNameChar(s[q]) {
+			continue
+		}
+		if e := strings.IndexByte(s[p:], '>'); e >= 0 {
+			return p + e + 1
+		}
+		return len(s)
 	}
-	k := j
-	for k < len(s) && (s[k] >= 'a' && s[k] <= 'z' || s[k] >= 'A' && s[k] <= 'Z' || s[k] >= '0' && s[k] <= '9') {
-		k++
+	return -1
+}
+
+type tag struct {
+	n             int
+	name          string
+	closing, self bool
+}
+
+func isLetter(c byte) bool   { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
+func isNameChar(c byte) bool { return isLetter(c) || c >= '0' && c <= '9' }
+func isSpace(c byte) bool    { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' }
+
+// parseTag recognises a known HTML tag at the start of s.
+func parseTag(s string) (tag, bool) {
+	if len(s) > maxTag {
+		s = s[:maxTag]
 	}
-	name = strings.ToLower(s[j:k])
-	if !blockTags[name] && !inlineTags[name] && name != "br" && name != "script" && name != "style" {
-		return 0, "", false
+	var t tag
+	i := 1
+	if i < len(s) && s[i] == '/' {
+		t.closing = true
+		i++
 	}
-	if k < len(s) && s[k] != '>' && s[k] != '/' && !unicode.IsSpace(rune(s[k])) {
-		return 0, "", false
+	start := i
+	if i >= len(s) || !isLetter(s[i]) {
+		return t, false
 	}
-	end := strings.IndexByte(s[k:], '>')
-	if end < 0 {
-		return 0, "", false
+	for i < len(s) && isNameChar(s[i]) {
+		i++
 	}
-	return k + end + 1, name, closing
+	ns := false
+	if i+1 < len(s) && s[i] == ':' && isLetter(s[i+1]) {
+		ns = true
+		i++
+		for i < len(s) && isNameChar(s[i]) {
+			i++
+		}
+	}
+	t.name = lowerASCII(s[start:i])
+	if !ns && !blockTags[t.name] && !inlineTags[t.name] && !droppedTags[t.name] && t.name != "br" {
+		return t, false
+	}
+	for {
+		j := i
+		for i < len(s) && isSpace(s[i]) {
+			i++
+		}
+		if i >= len(s) {
+			return t, false
+		}
+		switch s[i] {
+		case '>':
+			t.n = i + 1
+			return t, true
+		case '/':
+			i++
+			for i < len(s) && isSpace(s[i]) {
+				i++
+			}
+			if i >= len(s) || s[i] != '>' {
+				return t, false
+			}
+			t.self = true
+			t.n = i + 1
+			return t, true
+		}
+		if t.closing || i == j { // closing tags take no attributes; attributes need a space
+			return t, false
+		}
+		k := i
+		for i < len(s) && (isNameChar(s[i]) || s[i] == '-' || s[i] == '_' || s[i] == ':' || s[i] == '.') {
+			i++
+		}
+		if i == k {
+			return t, false
+		}
+		for i < len(s) && isSpace(s[i]) {
+			i++
+		}
+		if i >= len(s) || s[i] != '=' {
+			return t, false
+		}
+		i++
+		for i < len(s) && isSpace(s[i]) {
+			i++
+		}
+		if i >= len(s) {
+			return t, false
+		}
+		if q := s[i]; q == '"' || q == '\'' {
+			e := strings.IndexByte(s[i+1:], q)
+			if e < 0 {
+				return t, false
+			}
+			i += e + 2
+			continue
+		}
+		k = i
+		for i < len(s) && !isSpace(s[i]) && s[i] != '>' && !strings.ContainsRune("\"'=<`", rune(s[i])) {
+			i++
+		}
+		if i == k {
+			return t, false
+		}
+	}
 }
 
 type textWriter struct {
@@ -101,8 +240,12 @@ type textWriter struct {
 	newline int  // newlines in that whitespace
 }
 
-func (w *textWriter) text(s string) {
-	for _, r := range html.UnescapeString(s) {
+// text adds text that may contain HTML entities.
+func (w *textWriter) text(s string) { w.literal(html.UnescapeString(s)) }
+
+// literal adds text as it is, apart from whitespace handling.
+func (w *textWriter) literal(s string) {
+	for _, r := range s {
 		if unicode.IsSpace(r) {
 			w.space = true
 			if r == '\n' {
@@ -132,4 +275,9 @@ func (w *textWriter) flush() {
 	}
 	w.cur.Reset()
 	w.space, w.newline = false, 0
+}
+
+func (w *textWriter) result() string {
+	w.flush()
+	return strings.Join(w.paras, "\n\n")
 }

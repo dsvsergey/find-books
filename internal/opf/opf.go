@@ -32,7 +32,7 @@ var yearRe = regexp.MustCompile(`\b(1[5-9]\d\d|20\d\d)\b`)
 func Parse(r io.Reader) (*Package, error) {
 	d := xml.NewDecoder(&capReader{r: r, max: maxSize})
 	d.Entity = xml.HTMLEntity
-	d.CharsetReader = charsetReader
+	d.CharsetReader = CharsetReader
 	s := &state{refines: map[string]map[string]string{}}
 	depth := 0
 	for {
@@ -53,9 +53,10 @@ func Parse(r io.Reader) (*Package, error) {
 		case xml.CharData:
 			if s.cur != nil {
 				s.cur.text.Write(t)
+				s.cur.events = append(s.cur.events, event{text: string(t)})
 			}
 		case xml.EndElement:
-			s.end(depth)
+			s.end(t.Name.Local, depth)
 			depth--
 		}
 	}
@@ -65,8 +66,8 @@ func Parse(r io.Reader) (*Package, error) {
 	return s.result(), nil
 }
 
-// charsetReader decodes known encodings and reads an unknown label as UTF-8.
-func charsetReader(label string, input io.Reader) (io.Reader, error) {
+// CharsetReader decodes known encodings and reads an unknown label as UTF-8.
+func CharsetReader(label string, input io.Reader) (io.Reader, error) {
 	enc, err := htmlindex.Get(label)
 	if err != nil {
 		return input, nil
@@ -108,6 +109,16 @@ type element struct {
 	attrs []xml.Attr
 	depth int
 	text  strings.Builder
+	// events replay the content, including nested elements, for descriptions.
+	events    []event
+	hasNested bool
+}
+
+// event is a piece of element content: text, or a nested block/br element.
+type event struct {
+	text  string
+	block bool
+	br    bool
 }
 
 type state struct {
@@ -141,18 +152,34 @@ func (s *state) start(t xml.StartElement, depth int) {
 	case t.Name.Local == "item":
 		s.items = append(s.items, item{attr(t.Attr, "id"), strings.TrimSpace(attr(t.Attr, "href")), attr(t.Attr, "properties")})
 	}
+	if s.cur != nil && depth > s.cur.depth {
+		s.cur.nested(t.Name.Local)
+	}
 	if s.metaDepth > 0 && depth == s.metaDepth+1 {
 		s.cur = &element{name: t.Name.Local, attrs: t.Attr, depth: depth}
 	}
 }
 
-func (s *state) end(depth int) {
+func (s *state) end(name string, depth int) {
+	if s.cur != nil && depth > s.cur.depth && name != "br" {
+		s.cur.nested(name)
+	}
 	if s.cur != nil && s.cur.depth == depth {
 		s.finish(s.cur)
 		s.cur = nil
 	}
 	if depth == s.metaDepth {
 		s.metaDepth = 0
+	}
+}
+
+func (e *element) nested(name string) {
+	e.hasNested = true
+	switch {
+	case name == "br":
+		e.events = append(e.events, event{br: true})
+	case blockTags[name]:
+		e.events = append(e.events, event{block: true})
 	}
 }
 
@@ -181,7 +208,7 @@ func (s *state) finish(e *element) {
 		}
 	case "description":
 		if s.description == "" {
-			s.description = strings.TrimSpace(e.text.String())
+			s.description = e.description()
 		}
 	case "meta":
 		s.meta(e, text)
@@ -271,4 +298,25 @@ func (s *state) cover() string {
 		}
 	}
 	return ""
+}
+
+// description returns the element content as plain text. Text without nested
+// elements is HTML or plain text; with nested elements it is replayed
+// literally, so text the author wrote as "&lt;" is not read as markup.
+func (e *element) description() string {
+	if !e.hasNested {
+		return PlainText(e.text.String())
+	}
+	w := &textWriter{}
+	for _, ev := range e.events {
+		switch {
+		case ev.br:
+			w.br()
+		case ev.block:
+			w.flush()
+		default:
+			w.literal(ev.text)
+		}
+	}
+	return w.result()
 }
