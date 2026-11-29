@@ -37,6 +37,23 @@ func Name(l Labels, author, title, stem, ext string) string {
 	return path.Join(a, t+ext)
 }
 
+// FileName returns a file name for a book outside the library: "Author -
+// Title.ext", or without the author if it is not known.
+func FileName(untitled, author, title, stem, ext string) string {
+	limit := maxPart - len(ext)
+	t := part(title, limit)
+	if t == "" {
+		t = part(stem, limit)
+	}
+	if t == "" {
+		t = untitled
+	}
+	if a := part(author, maxPart/2); a != "" {
+		t = part(a+" - "+t, limit)
+	}
+	return t + ext
+}
+
 // reserved are the names Windows keeps for devices, with any extension.
 var reserved = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)`)
 

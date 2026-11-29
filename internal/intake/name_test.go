@@ -72,3 +72,27 @@ func FuzzName(f *testing.F) {
 		checkName(t, Name(labels, author, title, stem, ".fb2"), ".fb2")
 	})
 }
+
+func TestFileName(t *testing.T) {
+	long := strings.Repeat("Ж", 300)
+	for _, c := range []struct{ author, title, stem, ext, want string }{
+		{"Стівен Кінг", "Воно", "x", ".epub", "Стівен Кінг - Воно.epub"},
+		{"", "Воно", "x", ".epub", "Воно.epub"},
+		{"А", "", "файл", ".pdf", "А - файл.pdf"},
+		{"", "..", "", ".fb2.zip", "Без назви.fb2.zip"},
+		{"А", "a/b:c\n\"d\"", "", ".fb2", "А - a b c d.fb2"},
+		{"", "CON", "", ".fb2", "_CON.fb2"},
+		{"📚", "🚀", "", ".fb2", "📚 - 🚀.fb2"},
+		{"..", "Назва", "", ".fb2", "Назва.fb2"},
+	} {
+		got := FileName("Без назви", c.author, c.title, c.stem, c.ext)
+		checkName(t, "x/"+got, c.ext)
+		if got != c.want {
+			t.Errorf("FileName(%q, %q, %q, %q) = %q, want %q", c.author, c.title, c.stem, c.ext, got, c.want)
+		}
+	}
+	got := FileName("Без назви", long, "Воно "+long, "", ".fb2.zip")
+	if checkName(t, "x/"+got, ".fb2.zip"); len(got) > 120 || !strings.Contains(got, "Ж - Воно Ж") {
+		t.Errorf("long: %d bytes, %q", len(got), got)
+	}
+}
