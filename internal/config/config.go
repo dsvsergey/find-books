@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"findbooks/internal/platform"
 )
@@ -15,6 +16,26 @@ type Config struct {
 	// it was on when chosen.
 	MainDir    string `json:"main_dir,omitempty"`
 	MainVolume string `json:"main_volume,omitempty"`
+	// PhoneZip is whether FB2 goes to the phone in a zip; nil - yes.
+	PhoneZip *bool `json:"phone_zip,omitempty"`
+}
+
+// ZipForPhone tells whether FB2 goes to the phone in a zip.
+func (c Config) ZipForPhone() bool { return c.PhoneZip == nil || *c.PhoneZip }
+
+var updating sync.Mutex
+
+// Update changes the settings. Changes of one process do not overwrite each
+// other.
+func Update(change func(*Config)) error {
+	updating.Lock()
+	defer updating.Unlock()
+	c, err := Load()
+	if err != nil {
+		return err
+	}
+	change(&c)
+	return Save(c)
 }
 
 // Path returns the location of config.json.

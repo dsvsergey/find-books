@@ -208,10 +208,5 @@ func SetMain(dir string) error {
 	if err != nil {
 		return err
 	}
-	c, err := config.Load()
-	if err != nil {
-		return err
-	}
-	c.MainDir, c.MainVolume = dir, loc.VolumeID
-	return config.Save(c)
+	return config.Update(func(c *config.Config) { c.MainDir, c.MainVolume = dir, loc.VolumeID })
 }

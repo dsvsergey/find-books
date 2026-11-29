@@ -297,3 +297,16 @@ func ChooseFolder(prompt string) (string, error) {
 	}
 	return p, nil
 }
+
+// copyFileScript receives the path as argv so that nothing in it is code.
+const copyFileScript = `on run argv
+	set the clipboard to (POSIX file (item 1 of argv))
+end run`
+
+// CopyFile puts the file itself on the clipboard, as Finder's Copy does.
+func CopyFile(path string) error {
+	if _, errOut, err := runOsascript("-e", copyFileScript, path); err != nil {
+		return fmt.Errorf("osascript: %w: %s", err, strings.TrimSpace(errOut))
+	}
+	return nil
+}

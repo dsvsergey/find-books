@@ -262,3 +262,24 @@ func TestChooseFolderOtherError(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestCopyFile(t *testing.T) {
+	args := stubOsascript(t, "", "", nil)
+	p := `/tmp/a "b' $(x).fb2`
+	if err := CopyFile(p); err != nil {
+		t.Fatal(err)
+	}
+	if len(*args) != 3 || (*args)[0] != "-e" || (*args)[2] != p || strings.Contains((*args)[1], "/tmp") {
+		t.Fatalf("osascript args = %q (the path must be passed verbatim as argv)", *args)
+	}
+	if !strings.Contains((*args)[1], "set the clipboard to (POSIX file (item 1 of argv))") {
+		t.Errorf("script = %q", (*args)[1])
+	}
+}
+
+func TestCopyFileFails(t *testing.T) {
+	stubOsascript(t, "", "boom happened\n", errors.New("exit status 1"))
+	if err := CopyFile("/x"); err == nil || !strings.Contains(err.Error(), "boom happened") {
+		t.Fatalf("err = %v", err)
+	}
+}

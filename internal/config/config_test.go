@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 )
 
@@ -51,5 +52,46 @@ func TestSaveLoad(t *testing.T) {
 		if e.Name() != "config.json" && filepath.Ext(e.Name()) == ".tmp" {
 			t.Errorf("temporary file left behind: %s", e.Name())
 		}
+	}
+}
+
+func TestZipForPhone(t *testing.T) {
+	reset(t)
+	if c, _ := Load(); !c.ZipForPhone() {
+		t.Error("without a file: want zip")
+	}
+	if err := Save(Config{Lang: "uk", MainDir: "/b"}); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := Load(); !c.ZipForPhone() {
+		t.Error("without the field: want zip")
+	}
+	no := false
+	if err := Update(func(c *Config) { c.PhoneZip = &no }); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := Load()
+	if c.ZipForPhone() || c.Lang != "uk" || c.MainDir != "/b" {
+		t.Errorf("after the choice: %+v", c)
+	}
+}
+
+func TestUpdateParallel(t *testing.T) {
+	reset(t)
+	var wg sync.WaitGroup
+	for i := range 20 {
+		wg.Go(func() {
+			Update(func(c *Config) {
+				if i%2 == 0 {
+					c.Lang += "x"
+				} else {
+					c.MainDir += "y"
+				}
+			})
+		})
+	}
+	wg.Wait()
+	if c, _ := Load(); len(c.Lang) != 10 || len(c.MainDir) != 10 {
+		t.Errorf("a change was lost: %+v", c)
 	}
 }

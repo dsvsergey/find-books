@@ -8,3 +8,4 @@ func MountPoint(volumeID string) (string, bool)         { return "", false }
 func Open(path string) error                            { return ErrUnsupported }
 func Reveal(path string) error                          { return ErrUnsupported }
 func ChooseFolder(prompt string) (string, error)        { return "", ErrUnsupported }
+func CopyFile(path string) error                        { return ErrUnsupported }
