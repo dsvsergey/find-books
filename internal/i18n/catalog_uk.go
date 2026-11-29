@@ -140,4 +140,12 @@ var catalogUK = map[Key]string{
 	KeyPageEmptyIndex:   "Індекс порожній. Додайте теку з книгами: findbooks add <тека>",
 	KeyPageNothing:      "Нічого не знайдено",
 	KeyPageStopped:      "зупинено — запустіть findbooks web знову",
+
+	KeyCmdWebShort:  "Переглядати бібліотеку в браузері",
+	KeyFlagPort:     "порт (0 — будь-який вільний)",
+	KeyFlagNoOpen:   "не відкривати браузер",
+	KeyBadPort:      "неправильний порт %d (0–65535)",
+	KeyWebRunning:   "Бібліотека відкрита за адресою %s\nctrl+c — зупинити",
+	KeyWebNoBrowser: "Не вдалося відкрити браузер (%v) — відкрийте адресу самі",
+	KeyWebStopped:   "findbooks зупинено",
 }

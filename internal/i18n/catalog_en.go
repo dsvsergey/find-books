@@ -140,4 +140,12 @@ var catalogEN = map[Key]string{
 	KeyPageEmptyIndex:   "The index is empty. Add a folder with books: findbooks add <folder>",
 	KeyPageNothing:      "Nothing found",
 	KeyPageStopped:      "stopped — run findbooks web again",
+
+	KeyCmdWebShort:  "Browse the library in the browser",
+	KeyFlagPort:     "port to listen on (0 — any free one)",
+	KeyFlagNoOpen:   "do not open the browser",
+	KeyBadPort:      "bad port %d (0–65535)",
+	KeyWebRunning:   "The library is open at %s\nPress ctrl+c to stop",
+	KeyWebNoBrowser: "Could not open the browser (%v) — open the address yourself",
+	KeyWebStopped:   "findbooks stopped",
 }

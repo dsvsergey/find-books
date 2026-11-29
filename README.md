@@ -15,6 +15,7 @@ go build -o findbooks ./cmd/findbooks
 ```bash
 findbooks add '/Volumes/dsvDev/Library/Soviet Sci-Fi'   # register and index
 findbooks                                               # interactive search and library management
+findbooks web                                           # browse the library in the browser
 findbooks search чужие дети                             # search from the command line ("Other People's Children")
 findbooks search --author pidorenko --json
 findbooks update --all                                  # re-index changed files
@@ -50,6 +51,12 @@ If the index is empty, `findbooks` opens the "Libraries" screen; `ctrl+l` leads 
 The keys also work on a Ukrainian keyboard layout (`ф`, `г`, `в`, `н`).
 
 FB2 (and `.fb2.zip`) files are indexed along with the table of contents of collections, plus annotation, series, genres, language and a cover thumbnail. EPUB gives title, authors, the same metadata and cover, but is not split into works. Calibre folders (`metadata.opf`, `cover.jpg` next to a book) supply the same data for any format, including MOBI, DJVU and PDF; `cover.jpg` counts only next to `metadata.opf`, and only when all book files in the folder share one name. Other files (DOC, DOCX, RTF, TXT, and MOBI/DJVU/PDF outside Calibre) are indexed by file name and folder.
+
+### The library in the browser
+
+`findbooks web` opens a page with the covers of your books, search (also inside collections) and, for the chosen book, its annotation, formats and contents. "Open" and "Show in Finder" work while the library's disk is mounted (macOS); everything else is visible without it. The page is reachable only from this computer and only by the printed address, which holds a random key, new for every run; it works until `ctrl+c`. `--port N` fixes the port, `--no-open` does not start the browser.
+
+Keys: `/` — search, arrows — select, `enter` — open, `esc` — clear the search or filters.
 
 ### Upgrading
 

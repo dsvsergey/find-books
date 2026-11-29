@@ -114,6 +114,13 @@ const (
 	KeyWebIndexFailed
 	KeyWebUnsupported
 	KeyWebOpenFailed
+	KeyCmdWebShort
+	KeyFlagPort
+	KeyFlagNoOpen
+	KeyBadPort
+	KeyWebRunning
+	KeyWebNoBrowser
+	KeyWebStopped
 	KeyPageSearch
 	KeyPageSort
 	KeyPageSortAuthor
