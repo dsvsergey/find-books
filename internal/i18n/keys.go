@@ -137,6 +137,7 @@ const (
 	KeyCmdWebShort
 	KeyFlagPort
 	KeyFlagNoOpen
+	KeyFlagNoScan
 	KeyBadPort
 	KeyWebRunning
 	KeyWebNoBrowser

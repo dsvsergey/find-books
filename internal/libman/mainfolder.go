@@ -74,16 +74,39 @@ func CheckMain(dir string) error {
 	}
 }
 
+// PeekMain returns the main folder and what is wrong with it; unlike OpenMain
+// it creates nothing.
+func PeekMain(c config.Config) (string, error) {
+	dir, err := MainDir(c)
+	if err != nil {
+		return "", err
+	}
+	if err := CheckMain(dir); err != nil {
+		return dir, offline(err)
+	}
+	if c.MainDir == "" {
+		return dir, nil
+	}
+	loc, err := library.Locate(dir)
+	if err != nil {
+		if _, serr := os.Stat(dir); serr != nil {
+			err = offline(serr)
+		}
+		return dir, err
+	}
+	if c.MainVolume != "" && loc.VolumeID != c.MainVolume {
+		return dir, ErrMainOffline
+	}
+	return dir, nil
+}
+
 // OpenMain makes the main folder ready. The default folder is created when
 // missing; a chosen one is not: its disk is probably away, and an empty folder
 // in its place would take books that nobody finds later.
 func OpenMain(st *index.Store, c config.Config) (Main, error) {
-	dir, err := MainDir(c)
+	dir, err := PeekMain(c)
 	if err != nil {
 		return Main{}, err
-	}
-	if err := CheckMain(dir); err != nil {
-		return Main{}, offline(err)
 	}
 	if c.MainDir == "" {
 		if err := os.Mkdir(dir, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
@@ -92,13 +115,7 @@ func OpenMain(st *index.Store, c config.Config) (Main, error) {
 	}
 	loc, err := library.Locate(dir)
 	if err != nil {
-		if _, serr := os.Stat(dir); serr != nil {
-			err = offline(serr)
-		}
 		return Main{}, err
-	}
-	if c.MainVolume != "" && loc.VolumeID != c.MainVolume {
-		return Main{}, ErrMainOffline
 	}
 	libs, err := st.Libraries()
 	if err != nil {

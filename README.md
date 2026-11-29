@@ -56,7 +56,11 @@ FB2 (and `.fb2.zip`) files are indexed along with the table of contents of colle
 
 `findbooks web` opens a page with the covers of your books, search (also inside collections) and, for the chosen book, its annotation, formats and contents. "Open" and "Show in Finder" work while the library's disk is mounted (macOS); everything else is visible without it. The page is reachable only from this computer and only by the printed address, which holds a random key, new for every run; it works until `ctrl+c`. `--port N` fixes the port, `--no-open` does not start the browser.
 
-Keys: `/` — search, arrows — select, `enter` — open, `esc` — clear the search or filters.
+At start the page updates the libraries on mounted disks in the background: new, changed and deleted files show up by themselves (`--no-scan` turns this off, `⟳` repeats it). A library indexed by an older findbooks is read anew only when you ask for it.
+
+**Adding books.** Drop files on the page, or press "+ Add" to choose files or to pick from what is in Downloads. A book is copied to the main folder as `Author/Title.fb2`; the original stays, and an existing file is never replaced. The main folder is `~/Книги` until you change it; it may not be a Calibre folder. Exact copies of indexed books are skipped, likely ones are marked. A `.zip` with one book inside is unpacked. Up to 500 MB per file.
+
+Keys: `/` — search, arrows — select, `enter` — open, `esc` — close the adding box, clear the search or filters.
 
 ### Upgrading
 

@@ -15,6 +15,8 @@ func TestMain(m *testing.M) {
 	}
 	oldXDG := os.Getenv("XDG_DATA_HOME")
 	os.Setenv("XDG_DATA_HOME", tempDir)
+	os.Setenv("HOME", tempDir) // "~/Книги" and Downloads
+	os.Setenv("USERPROFILE", tempDir)
 	i18n.Set(i18n.UK)
 	code := m.Run()
 	os.Setenv("XDG_DATA_HOME", oldXDG)

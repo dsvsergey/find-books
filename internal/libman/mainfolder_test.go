@@ -189,3 +189,28 @@ func TestMainFolderVanishes(t *testing.T) {
 		t.Errorf("%d libraries registered", n)
 	}
 }
+
+func TestPeekMain(t *testing.T) {
+	skipUnlessDarwin(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if d, err := PeekMain(config.Config{}); err != nil || d != filepath.Join(home, "Книги") {
+		t.Errorf("default: %s, %v", d, err)
+	}
+	if _, err := os.Lstat(filepath.Join(home, "Книги")); !os.IsNotExist(err) {
+		t.Error("PeekMain created the folder")
+	}
+	here := mkdir(t, home, "x")
+	calibre := mkdir(t, home, "c")
+	if err := os.WriteFile(filepath.Join(calibre, "metadata.db"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for dir, want := range map[string]error{here: nil, filepath.Join(home, "gone"): ErrMainOffline, filepath.Join(home, "gone", "deep"): ErrMainOffline, calibre: ErrCalibre} {
+		if d, err := PeekMain(config.Config{MainDir: dir}); d != dir || !errors.Is(err, want) {
+			t.Errorf("%s: %s, %v, want %v", dir, d, err, want)
+		}
+	}
+	if _, err := PeekMain(config.Config{MainDir: here, MainVolume: "OTHER"}); !errors.Is(err, ErrMainOffline) {
+		t.Errorf("other disk: %v", err)
+	}
+}

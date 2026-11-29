@@ -5,7 +5,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"findbooks/internal/config"
 	"findbooks/internal/i18n"
+	"findbooks/internal/index"
+	"findbooks/internal/libman"
 	"findbooks/internal/library"
 	"findbooks/internal/platform"
 	"findbooks/internal/web"
@@ -18,6 +21,7 @@ func newWebCmd(a *app) *cobra.Command {
 	var (
 		port   int
 		noOpen bool
+		noScan bool
 	)
 	cmd := &cobra.Command{
 		Use:   "web",
@@ -32,7 +36,7 @@ func newWebCmd(a *app) *cobra.Command {
 				return err
 			}
 			defer closeStore(st, &err)
-			srv, err := web.New(web.Deps{Store: st, Root: library.Root, Open: platform.Open, Reveal: platform.Reveal})
+			srv, err := web.New(webDeps(st, noScan))
 			if err != nil {
 				return err
 			}
@@ -54,6 +58,21 @@ func newWebCmd(a *app) *cobra.Command {
 		},
 	}
 	cmd.Flags().IntVar(&port, "port", 0, i18n.T(i18n.KeyFlagPort))
+	cmd.Flags().BoolVar(&noScan, "no-scan", false, i18n.T(i18n.KeyFlagNoScan))
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, i18n.T(i18n.KeyFlagNoOpen))
 	return cmd
+}
+
+func webDeps(st *index.Store, noScan bool) web.Deps {
+	settings := func() config.Config {
+		c, _ := config.Load() // unreadable settings are the defaults
+		return c
+	}
+	return web.Deps{
+		Store: st, Root: library.Root, Open: platform.Open, Reveal: platform.Reveal,
+		Scan: libman.Scan, ScanAtStart: !noScan,
+		Main:     func() (libman.Main, error) { return libman.OpenMain(st, settings()) },
+		PeekMain: func() (string, error) { return libman.PeekMain(settings()) },
+		SetMain:  libman.SetMain, ChooseFolder: platform.ChooseFolder, Downloads: platform.DownloadsDir,
+	}
 }

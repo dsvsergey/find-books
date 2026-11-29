@@ -201,4 +201,6 @@ var catalogUK = map[Key]string{
 	KeyPageDropHere:        "Відпустіть книги тут",
 	KeyPageStaleLibrary:    "Проіндексовано старою версією, без обкладинок: %s",
 	KeyPageReread:          "Перечитати",
+
+	KeyFlagNoScan: "не оновлювати бібліотеки під час запуску",
 }

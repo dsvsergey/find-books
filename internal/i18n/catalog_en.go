@@ -201,4 +201,6 @@ var catalogEN = map[Key]string{
 	KeyPageDropHere:        "Drop the books here",
 	KeyPageStaleLibrary:    "Indexed by an older version, without covers: %s",
 	KeyPageReread:          "Read anew",
+
+	KeyFlagNoScan: "do not update the libraries at start",
 }
