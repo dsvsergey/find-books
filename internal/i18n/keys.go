@@ -110,6 +110,10 @@ const (
 	KeyPreviewStale
 	KeyPreviewHelp
 	KeyIllustration
+	KeyWebGone
+	KeyWebIndexFailed
+	KeyWebUnsupported
+	KeyWebOpenFailed
 
 	keyCount
 )

@@ -102,4 +102,9 @@ var catalogUK = map[Key]string{
 	KeyPreviewStale:       "⚠ Файл змінився після індексації — показано найближчий збіг",
 	KeyPreviewHelp:        "↑/↓ pgup/pgdn space home/end прокрутка · enter відкрити · ctrl+o показати у Finder · ctrl+y копіювати шлях · esc назад",
 	KeyIllustration:       "[ілюстрація]",
+
+	KeyWebGone:        "Цієї книги вже немає в індексі",
+	KeyWebIndexFailed: "Не вдалося прочитати індекс",
+	KeyWebUnsupported: "На цій системі це поки недоступно",
+	KeyWebOpenFailed:  "Не вдалося відкрити %s",
 }

@@ -102,4 +102,9 @@ var catalogEN = map[Key]string{
 	KeyPreviewStale:       "⚠ The file changed after indexing — showing the closest match",
 	KeyPreviewHelp:        "↑/↓ pgup/pgdn space home/end scroll · enter open · ctrl+o show in Finder · ctrl+y copy path · esc back",
 	KeyIllustration:       "[illustration]",
+
+	KeyWebGone:        "This book is no longer in the index",
+	KeyWebIndexFailed: "Could not read the index",
+	KeyWebUnsupported: "This is not available on this system yet",
+	KeyWebOpenFailed:  "Could not open %s",
 }

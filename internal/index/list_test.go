@@ -67,7 +67,7 @@ func TestBookFiles(t *testing.T) {
 	}
 }
 
-func TestSearchAll(t *testing.T) {
+func TestSearchWhere(t *testing.T) {
 	st := newStore(t)
 	lib := addLib(t, st, "A")
 	var recs []BookRecord
@@ -78,9 +78,31 @@ func TestSearchAll(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustHits(t, st, Query{Text: "зоря"}, 50)
-	for _, h := range mustHits(t, st, Query{Text: "зоря", All: true}, 60) {
+	all := mustHits(t, st, Query{Text: "зоря", Limit: 100}, 60)
+	for _, h := range all {
 		if h.LibraryID != lib.ID {
 			t.Fatalf("LibraryID = %d, want %d", h.LibraryID, lib.ID)
 		}
+	}
+	// the filter comes before the limit and keeps the order
+	last := all[40:]
+	keep := map[int64]bool{}
+	for _, h := range last {
+		keep[h.BookID] = true
+	}
+	got, err := st.SearchWhere(Query{Text: "зоря", Limit: 5}, func(id int64) bool { return keep[id] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, last[:5]) {
+		t.Errorf("SearchWhere = %+v\nwant %+v", got, last[:5])
+	}
+	for _, q := range []Query{{}, {Text: "немає"}} {
+		if got, err := st.SearchWhere(q, func(int64) bool { return true }); err != nil || len(got) != 0 {
+			t.Errorf("SearchWhere(%+v) = %v, %v", q, got, err)
+		}
+	}
+	if got, err := st.SearchWhere(Query{Text: "зоря"}, func(int64) bool { return false }); err != nil || len(got) != 0 {
+		t.Errorf("nothing kept: %v, %v", got, err)
 	}
 }

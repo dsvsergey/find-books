@@ -77,6 +77,7 @@ func (s *Server) handler() http.Handler {
 		panic(err) // the directory is embedded
 	}
 	mux.Handle("GET /", noStore(http.FileServerFS(static)))
+	s.routes(mux)
 	return s.protect(mux)
 }
 

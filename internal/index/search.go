@@ -1,6 +1,7 @@
 package index
 
 import (
+	"encoding/json"
 	"strings"
 
 	"findbooks/internal/textnorm"
@@ -9,7 +10,6 @@ import (
 type Query struct {
 	Text, Author string
 	Limit        int
-	All          bool // every match; Limit is ignored
 }
 
 type Hit struct {
@@ -37,10 +37,13 @@ func MatchExpr(text string) string {
 	return strings.Join(words, " ")
 }
 
-const searchSQL = `
+const hitSelect = `
 SELECT w.id, w.ord, w.title, w.author, w.tree_path,
        b.id, b.title, b.year, b.is_collection, b.rel_path, b.format, b.size, b.mtime,
-       l.id, l.name, l.volume_id, l.volume_name, l.root_rel
+       l.id, l.name, l.volume_id, l.volume_name, l.root_rel`
+
+const (
+	searchSQL = hitSelect + `
 FROM works_fts
 JOIN works w ON w.id = works_fts.rowid
 JOIN books b ON b.id = w.book_id
@@ -49,27 +52,85 @@ WHERE works_fts MATCH ?
 ORDER BY bm25(works_fts, 10.0, 3.0, 1.0)
 LIMIT ?`
 
-func (s *Store) Search(q Query) ([]Hit, error) {
+	// SearchWhere first finds which works match, then reads only those it keeps.
+	matchSQL = `
+SELECT w.id, w.book_id
+FROM works_fts
+JOIN works w ON w.id = works_fts.rowid
+WHERE works_fts MATCH ?
+ORDER BY bm25(works_fts, 10.0, 3.0, 1.0)`
+
+	hitsByIDSQL = hitSelect + `
+FROM json_each(?) j
+JOIN works w ON w.id = j.value
+JOIN books b ON b.id = w.book_id
+JOIN libraries l ON l.id = b.library_id
+ORDER BY j.key`
+)
+
+// expr returns the FTS5 expression of the query; "" matches nothing.
+func (q Query) expr() string {
 	expr := MatchExpr(q.Text)
 	if a := MatchExpr(q.Author); a != "" {
 		col := "author : (" + a + ")"
 		if expr == "" {
-			expr = col
-		} else {
-			expr = "(" + expr + ") AND " + col
+			return col
 		}
+		return "(" + expr + ") AND " + col
 	}
+	return expr
+}
+
+func (q Query) limit() int {
+	if q.Limit <= 0 {
+		return 50
+	}
+	return q.Limit
+}
+
+func (s *Store) Search(q Query) ([]Hit, error) {
+	expr := q.expr()
 	if expr == "" {
 		return nil, nil
 	}
-	limit := q.Limit
-	if limit <= 0 {
-		limit = 50
+	return s.hits(searchSQL, expr, q.limit())
+}
+
+// SearchWhere is Search among the books that keep accepts: the limit counts
+// only their works.
+func (s *Store) SearchWhere(q Query, keep func(bookID int64) bool) ([]Hit, error) {
+	expr := q.expr()
+	if expr == "" {
+		return nil, nil
 	}
-	if q.All {
-		limit = -1 // SQLite: no limit
+	rows, err := s.db.Query(matchSQL, expr)
+	if err != nil {
+		return nil, err
 	}
-	rows, err := s.db.Query(searchSQL, expr, limit)
+	defer rows.Close()
+	ids := []int64{}
+	for len(ids) < q.limit() && rows.Next() {
+		var work, book int64
+		if err := rows.Scan(&work, &book); err != nil {
+			return nil, err
+		}
+		if keep(book) {
+			ids = append(ids, work)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close() // the only connection is needed below
+	list, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	return s.hits(hitsByIDSQL, string(list))
+}
+
+func (s *Store) hits(query string, args ...any) ([]Hit, error) {
+	rows, err := s.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
