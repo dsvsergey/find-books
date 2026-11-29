@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/spf13/cobra"
 
@@ -11,6 +12,7 @@ import (
 	"findbooks/internal/libman"
 	"findbooks/internal/library"
 	"findbooks/internal/platform"
+	"findbooks/internal/share"
 	"findbooks/internal/web"
 )
 
@@ -74,5 +76,14 @@ func webDeps(st *index.Store, noScan bool) web.Deps {
 		Main:     func() (libman.Main, error) { return libman.OpenMain(st, settings()) },
 		PeekMain: func() (string, error) { return libman.PeekMain(settings()) },
 		SetMain:  libman.SetMain, ChooseFolder: platform.ChooseFolder, Downloads: platform.DownloadsDir,
+		Addresses: share.Addresses, CopyFile: platform.CopyFile,
+		ShareDir: func() (string, error) {
+			dir, err := platform.DataDir()
+			return filepath.Join(dir, "share"), err
+		},
+		PhoneZip: func() bool { return settings().ZipForPhone() },
+		SetPhoneZip: func(on bool) error {
+			return config.Update(func(c *config.Config) { c.PhoneZip = &on })
+		},
 	}
 }

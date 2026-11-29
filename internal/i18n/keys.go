@@ -213,6 +213,10 @@ const (
 	KeyPhoneKB
 	KeyPhoneMB
 	KeyPhoneHint
+	KeyWebBadShare
+	KeyWebBadAddress
+	KeyWebShareClosed
+	KeyWebCopyFailed
 
 	keyCount
 )

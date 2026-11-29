@@ -202,10 +202,14 @@ var catalogEN = map[Key]string{
 	KeyPageStaleLibrary:    "Indexed by an older version, without covers: %s",
 	KeyPageReread:          "Read anew",
 
-	KeyPhoneDownload: "Download",
-	KeyPhoneKB:       "%d KB",
-	KeyPhoneMB:       "%s MB",
-	KeyPhoneHint:     "Once downloaded, open the file in your reading app.",
+	KeyPhoneDownload:  "Download",
+	KeyPhoneKB:        "%d KB",
+	KeyPhoneMB:        "%s MB",
+	KeyPhoneHint:      "Once downloaded, open the file in your reading app.",
+	KeyWebBadShare:    "The page's request could not be read",
+	KeyWebBadAddress:  "This computer no longer has that network address",
+	KeyWebShareClosed: "The book is no longer being shared",
+	KeyWebCopyFailed:  "The file could not be copied",
 
 	KeyFlagNoScan: "do not update the libraries at start",
 

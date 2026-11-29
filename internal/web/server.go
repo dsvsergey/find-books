@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"time"
 
@@ -28,6 +29,12 @@ type Deps struct {
 	SetMain      func(dir string) error
 	ChooseFolder func(prompt string) (string, error)
 	Downloads    func() (string, error)
+
+	Addresses   func() []netip.Addr // of this computer, for a phone
+	CopyFile    func(path string) error
+	ShareDir    func() (string, error) // for packed books
+	PhoneZip    func() bool            // whether FB2 goes to the phone in a zip
+	SetPhoneZip func(bool) error
 }
 
 type Server struct {
@@ -39,13 +46,14 @@ type Server struct {
 	ln         net.Listener
 	jobs       *jobs
 	adding     *adding
+	sharing    *sharing
 }
 
 // stopTimeout bounds how long Serve waits for requests in progress.
 const stopTimeout = 2 * time.Second
 
 func New(d Deps) (*Server, error) {
-	return &Server{d: d, key: secret(), cookie: secret(), jobs: newJobs(), adding: newAdding()}, nil
+	return &Server{d: d, key: secret(), cookie: secret(), jobs: newJobs(), adding: newAdding(), sharing: newSharing()}, nil
 }
 
 // Listen opens the port (0 picks a free one) on the loopback interface and
@@ -67,19 +75,23 @@ func (s *Server) Serve(ctx context.Context) error {
 	srv := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(s.ln) }()
+	s.cleanShared()
 	if s.d.ScanAtStart {
 		s.jobs.add("scan", s.rescan(false))
 	}
 	jobsStopped := make(chan struct{})
 	select {
 	case err := <-failed:
+		s.sharing.stop(0)
 		s.jobs.stop(stopTimeout)
 		return err
 	case <-ctx.Done():
 		go func() {
+			shared := make(chan struct{})
+			go func() { s.sharing.stop(stopTimeout); close(shared) }()
+			defer func() { <-shared; close(jobsStopped) }()
 			s.jobs.stop(stopTimeout)
 			s.adding.close()
-			close(jobsStopped)
 		}()
 	}
 	defer func() { <-jobsStopped }()

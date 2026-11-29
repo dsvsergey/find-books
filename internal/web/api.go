@@ -82,6 +82,11 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/upload", s.uploadRoute)
 	mux.HandleFunc("GET /api/downloads", s.downloadsRoute)
 	mux.HandleFunc("POST /api/add", s.addRoute)
+	mux.HandleFunc("POST /api/share", s.shareRoute)
+	mux.HandleFunc("GET /api/share", s.shareState)
+	mux.HandleFunc("GET /api/share/qr", s.shareQR)
+	mux.HandleFunc("POST /api/share/copy", s.shareCopy)
+	mux.HandleFunc("POST /api/share/close", s.shareClose)
 	mux.HandleFunc("POST /api/open", s.action(s.d.Open))
 	mux.HandleFunc("POST /api/reveal", s.action(s.d.Reveal))
 }

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"findbooks/internal/index"
+	"findbooks/internal/platform"
 )
 
 type syncBuffer struct {
@@ -177,6 +178,14 @@ func TestWebScansAtStart(t *testing.T) {
 	if dir, err := d.Downloads(); err != nil || dir != filepath.Join(home, "Downloads") {
 		t.Errorf("Downloads = %s, %v", dir, err)
 	}
+	data, _ := platform.DataDir()
+	if dir, err := d.ShareDir(); err != nil || dir != filepath.Join(data, "share") {
+		t.Errorf("ShareDir = %s, %v", dir, err)
+	}
+	if !d.PhoneZip() || d.SetPhoneZip(false) != nil || d.PhoneZip() {
+		t.Error("the zip setting is not kept")
+	}
+	d.SetPhoneZip(true)
 }
 
 // A book dropped into a library folder is in the index once the page runs.

@@ -25,42 +25,50 @@ func (s *Server) action(do func(path string) error) http.HandlerFunc {
 			replyError(w, http.StatusBadRequest, i18n.T(i18n.KeyWebGone))
 			return
 		}
-		lib, rel, ok := req.Key.Split()
+		p, ok := s.locate(w, req.Key)
 		if !ok {
-			replyFailure(w, index.ErrBookNotFound)
-			return
-		}
-		if _, err := s.d.Store.BookFileByPath(lib, rel); err != nil {
-			replyFailure(w, err)
-			return
-		}
-		l, ok, err := s.libraryByID(lib)
-		if err == nil && !ok {
-			err = index.ErrBookNotFound
-		}
-		if err != nil {
-			replyFailure(w, err)
-			return
-		}
-		root, online := s.d.Root(l.VolumeID, l.RootRel)
-		if !online {
-			replyError(w, http.StatusConflict, i18n.T(i18n.KeyDiskOfflineOpen, l.VolumeName))
-			return
-		}
-		p, ok := insideLibrary(root, rel)
-		if !ok {
-			replyError(w, http.StatusNotFound, i18n.T(i18n.KeyFileNotFound, path.Base(rel)))
 			return
 		}
 		switch err := do(p); {
 		case errors.Is(err, platform.ErrUnsupported):
 			replyError(w, http.StatusNotImplemented, i18n.T(i18n.KeyWebUnsupported))
 		case err != nil:
-			replyError(w, http.StatusInternalServerError, i18n.T(i18n.KeyWebOpenFailed, path.Base(rel)))
+			replyError(w, http.StatusInternalServerError, i18n.T(i18n.KeyWebOpenFailed, filepath.Base(p)))
 		default:
 			reply(w, http.StatusOK, struct{}{})
 		}
 	}
+}
+
+// locate returns where the indexed file k is, or answers why it cannot be read.
+func (s *Server) locate(w http.ResponseWriter, k catalog.Key) (string, bool) {
+	lib, rel, ok := k.Split()
+	if !ok {
+		replyFailure(w, index.ErrBookNotFound)
+		return "", false
+	}
+	if _, err := s.d.Store.BookFileByPath(lib, rel); err != nil {
+		replyFailure(w, err)
+		return "", false
+	}
+	l, ok, err := s.libraryByID(lib)
+	if err == nil && !ok {
+		err = index.ErrBookNotFound
+	}
+	if err != nil {
+		replyFailure(w, err)
+		return "", false
+	}
+	root, online := s.d.Root(l.VolumeID, l.RootRel)
+	if !online {
+		replyError(w, http.StatusConflict, i18n.T(i18n.KeyDiskOfflineOpen, l.VolumeName))
+		return "", false
+	}
+	p, ok := insideLibrary(root, rel)
+	if !ok {
+		replyError(w, http.StatusNotFound, i18n.T(i18n.KeyFileNotFound, path.Base(rel)))
+	}
+	return p, ok
 }
 
 func (s *Server) libraryByID(id int64) (index.Library, bool, error) {

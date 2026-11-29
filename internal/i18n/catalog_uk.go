@@ -202,10 +202,14 @@ var catalogUK = map[Key]string{
 	KeyPageStaleLibrary:    "Проіндексовано старою версією, без обкладинок: %s",
 	KeyPageReread:          "Перечитати",
 
-	KeyPhoneDownload: "Завантажити",
-	KeyPhoneKB:       "%d КБ",
-	KeyPhoneMB:       "%s МБ",
-	KeyPhoneHint:     "Після завантаження відкрийте файл у застосунку для читання.",
+	KeyPhoneDownload:  "Завантажити",
+	KeyPhoneKB:        "%d КБ",
+	KeyPhoneMB:        "%s МБ",
+	KeyPhoneHint:      "Після завантаження відкрийте файл у застосунку для читання.",
+	KeyWebBadShare:    "Не вдалося прочитати запит сторінки",
+	KeyWebBadAddress:  "Такої мережевої адреси в цього комп'ютера вже немає",
+	KeyWebShareClosed: "Роздачу закрито",
+	KeyWebCopyFailed:  "Не вдалося скопіювати файл",
 
 	KeyFlagNoScan: "не оновлювати бібліотеки під час запуску",
 
