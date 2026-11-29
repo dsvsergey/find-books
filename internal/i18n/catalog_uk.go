@@ -31,7 +31,7 @@ var catalogUK = map[Key]string{
 	KeyListHeader:         "НАЗВА\tДИСК\tКНИГ\tТВОРІВ\tОНОВЛЕНО",
 	KeyIndexing:           "Індексую «%s» (%s)…",
 	KeyScanReport:         "Додано: %d, оновлено: %d, видалено: %d, без змін: %d",
-	KeyProblemFiles:       "Проблемні файли (%d) — проіндексовано лише за ім'ям файлу:",
+	KeyProblemFiles:       "Проблемні файли (%d):",
 	KeyAndMore:            "  …та ще %d",
 	KeyCmdRemoveUse:       "remove <назва>",
 	KeyCmdRemoveShort:     "Прибрати бібліотеку з індексу (файли не чіпаються)",

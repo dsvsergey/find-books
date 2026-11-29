@@ -31,7 +31,7 @@ var catalogEN = map[Key]string{
 	KeyListHeader:         "NAME\tDISK\tBOOKS\tWORKS\tUPDATED",
 	KeyIndexing:           "Indexing «%s» (%s)…",
 	KeyScanReport:         "Added: %d, updated: %d, removed: %d, unchanged: %d",
-	KeyProblemFiles:       "Problem files (%d) — indexed by file name only:",
+	KeyProblemFiles:       "Problem files (%d):",
 	KeyAndMore:            "  …and %d more",
 	KeyCmdRemoveUse:       "remove <name>",
 	KeyCmdRemoveShort:     "Remove a library from the index (files are not touched)",

@@ -71,3 +71,16 @@ func TestErrorf(t *testing.T) {
 		t.Fatal("Errorf with nil sentinel")
 	}
 }
+
+// Problem files include books with a bad cover or sidecar, so the heading
+// must not say how they were indexed.
+func TestProblemFilesHeading(t *testing.T) {
+	old := Current()
+	t.Cleanup(func() { Set(old) })
+	for lang, want := range map[Lang]string{EN: "Problem files (2):", UK: "Проблемні файли (2):"} {
+		Set(lang)
+		if got := T(KeyProblemFiles, 2); got != want {
+			t.Errorf("%s: %q, want %q", lang, got, want)
+		}
+	}
+}
