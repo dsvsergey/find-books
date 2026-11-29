@@ -1,8 +1,52 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>findbooks</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
 </head>
-<body></body>
+<body>
+<div id="stopped" role="alert" hidden>findbooks: <span data-t="stopped">stopped</span></div>
+<header>
+  <b class="name">findbooks</b>
+  <input id="q" type="search" maxlength="200" autocomplete="off" spellcheck="false" data-t-hint="search">
+  <select id="sort" data-t-label="sort">
+    <option value="author" data-t="sortAuthor"></option>
+    <option value="title" data-t="sortTitle"></option>
+    <option value="series" data-t="sortSeries"></option>
+    <option value="year" data-t="sortYear"></option>
+  </select>
+  <button id="grid-view" data-t-label="viewGrid">▦</button>
+  <button id="table-view" data-t-label="viewTable">☰</button>
+</header>
+<div class="columns">
+  <nav>
+    <h2 data-t="libraries"></h2>
+    <div id="libs"></div>
+    <button id="authors-tab" class="tab" data-side="authors" aria-controls="side-box" aria-expanded="false" data-t="authors"></button>
+    <button id="series-tab" class="tab" data-side="series" aria-controls="side-box" aria-expanded="false" data-t="series"></button>
+    <div id="side-box" hidden>
+      <input id="side-filter" type="search" autocomplete="off" data-t-hint="filterNames">
+      <div id="names"></div>
+    </div>
+  </nav>
+  <main id="main">
+    <div id="chips"></div>
+    <p id="empty" class="muted" hidden></p>
+    <div id="grid" role="listbox" tabindex="0" data-t-label="books"></div>
+    <table id="table" tabindex="0" data-t-label="books" hidden>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="sentinel"></div>
+  </main>
+  <aside data-t-label="book">
+    <p id="error" role="alert" hidden></p>
+    <div id="book"></div>
+  </aside>
+</div>
+</body>
 </html>
