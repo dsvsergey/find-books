@@ -3,6 +3,7 @@ package i18n
 var catalogUK = map[Key]string{
 	KeyLibraryNotFound: "бібліотеку не знайдено: %s",
 	KeyLibraryExists:   "бібліотека з такою назвою або шляхом уже є: %s",
+	KeySchemaNewer:     "індекс %[2]s створено новішою findbooks (схема %[1]d) — оновіть findbooks",
 	KeySchemaMismatch:  "індекс створено іншою версією findbooks (схема %d) — видаліть %s і додайте бібліотеки знову",
 
 	KeyFlagLang:                 "мова інтерфейсу: en або uk",

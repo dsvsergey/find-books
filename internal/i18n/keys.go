@@ -10,6 +10,7 @@ const (
 	KeyLibraryNotFound
 	KeyLibraryExists
 	KeySchemaMismatch
+	KeySchemaNewer
 
 	// library, libman, scan
 	KeyFolder

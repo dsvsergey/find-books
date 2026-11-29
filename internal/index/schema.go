@@ -24,7 +24,20 @@ CREATE TABLE IF NOT EXISTS books (
 	authors       TEXT NOT NULL,
 	year          TEXT NOT NULL,
 	is_collection INTEGER NOT NULL,
+	annotation    TEXT NOT NULL DEFAULT '',
+	series        TEXT NOT NULL DEFAULT '',
+	series_num    TEXT NOT NULL DEFAULT '',
+	genres        TEXT NOT NULL DEFAULT '',
+	lang          TEXT NOT NULL DEFAULT '',
+	sidecar       TEXT NOT NULL DEFAULT '',
 	UNIQUE (library_id, rel_path)
+);
+CREATE TABLE IF NOT EXISTS covers (
+	book_id INTEGER PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,
+	mime    TEXT NOT NULL,
+	width   INTEGER NOT NULL,
+	height  INTEGER NOT NULL,
+	data    BLOB NOT NULL
 );
 CREATE TABLE IF NOT EXISTS works (
 	id        INTEGER PRIMARY KEY,

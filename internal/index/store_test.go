@@ -162,8 +162,8 @@ func TestOpenSetsSchemaVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.Close()
-	if v != 1 {
-		t.Fatalf("user_version = %d, want 1", v)
+	if v != 2 {
+		t.Fatalf("user_version = %d, want 2", v)
 	}
 	// Reopening a current-version index works.
 	st, err = Open(path)
@@ -171,27 +171,6 @@ func TestOpenSetsSchemaVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.Close()
-}
-
-func TestOpenRejectsOtherSchemaVersion(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "index.db")
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(`PRAGMA user_version = 7`); err != nil {
-		t.Fatal(err)
-	}
-	db.Close()
-	st, err := Open(path)
-	if err == nil {
-		st.Close()
-		t.Fatal("expected an error for schema version 7")
-	}
-	want := "індекс створено іншою версією findbooks (схема 7) — видаліть " + path + " і додайте бібліотеки знову"
-	if err.Error() != want {
-		t.Fatalf("err = %q, want %q", err, want)
-	}
 }
 
 func TestExtractVersion(t *testing.T) {

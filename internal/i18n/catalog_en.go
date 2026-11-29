@@ -3,6 +3,7 @@ package i18n
 var catalogEN = map[Key]string{
 	KeyLibraryNotFound: "library not found: %s",
 	KeyLibraryExists:   "a library with this name or path already exists: %s",
+	KeySchemaNewer:     "index %[2]s was created by a newer findbooks (schema %[1]d) — update findbooks",
 	KeySchemaMismatch:  "the index was created by another version of findbooks (schema %d) — delete %s and add your libraries again",
 
 	KeyFlagLang:                 "interface language: en or uk",
