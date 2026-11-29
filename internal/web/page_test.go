@@ -41,7 +41,7 @@ func TestStaticServed(t *testing.T) {
 	e := newEnv(t, Deps{})
 	for p, want := range map[string]string{
 		"/": "text/html; charset=utf-8", "/app.js": "text/javascript; charset=utf-8",
-		"/logic.js": "text/javascript; charset=utf-8", "/style.css": "text/css; charset=utf-8",
+		"/logic.js": "text/javascript; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/icon.svg": "image/svg+xml",
 	} {
 		w := e.get(p)
 		if w.Code != 200 || w.Header().Get("Content-Type") != want || w.Header().Get("Cache-Control") != "no-store" {

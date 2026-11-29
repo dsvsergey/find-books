@@ -2,6 +2,7 @@ import { authorList, filterEntries, fold, formatHash, moveIndex, parseHash, pick
 
 const CHUNK = 120;
 const DEBOUNCE = 150;
+const tileWidth = 126, colGap = 16, rowGap = 20; // as in style.css
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,6 +15,7 @@ let state = parseHash(location.hash);
 let found = null; // search results: [{key, works}], null without a query
 let shown = []; // [{entry, works}]
 let drawn = 0;
+let drawnColumns = 0;
 let fileKey = ""; // the chosen format of the selected book
 let side = ""; // "authors" or "series" while its list is open
 
@@ -149,6 +151,8 @@ function drawList() {
   $("rows").replaceChildren();
   drawHead();
   drawn = 0;
+  drawnColumns = columns();
+  $("grid").style.setProperty("--columns", drawnColumns);
   $("main").scrollTop = 0;
   const i = selectedIndex();
   drawMore(i + 1);
@@ -160,17 +164,34 @@ function drawList() {
 
 const list = () => (state.view === "table" ? $("rows") : $("grid"));
 
-// drawMore adds tiles by portions, at least up to the first `upTo`.
+// drawMore adds items by portions, at least up to the first `upTo`. A portion
+// of tiles is a grid of its own with whole rows: laying out one grid of
+// thousands of tiles whenever a cover arrives takes a fifth of a second.
 function drawMore(upTo = 0) {
   if (drawn >= shown.length) return;
-  const end = Math.min(shown.length, Math.max(drawn + CHUNK, upTo));
-  const make = state.view === "table" ? row : tile;
-  const part = document.createDocumentFragment();
-  for (; drawn < end; drawn++) part.append(make(shown[drawn], drawn));
-  list().append(part);
+  do {
+    if (state.view === "table") {
+      $("rows").append(...items(row, CHUNK));
+    } else {
+      const cols = columns();
+      const part = el("div", { class: "part", role: "presentation" }, ...items(tile, Math.ceil(CHUNK / cols) * cols));
+      const first = $("grid").firstElementChild;
+      $("grid").append(part);
+      // how tall it is while off screen
+      const rows = Math.ceil(part.children.length / cols);
+      const rowHeight = (first ?? part).firstElementChild.offsetHeight;
+      part.style.containIntrinsicBlockSize = `auto ${rows * rowHeight + (rows - 1) * rowGap}px`;
+    }
+  } while (drawn < Math.min(upTo, shown.length));
   // observe anew: an unchanged intersection is not reported again
   more.unobserve($("sentinel"));
   if (drawn < shown.length) more.observe($("sentinel"));
+}
+
+function items(make, count) {
+  const out = [];
+  for (const end = Math.min(shown.length, drawn + count); drawn < end; drawn++) out.push(make(shown[drawn], drawn));
+  return out;
 }
 
 function colorTile(entry) {
@@ -188,7 +209,7 @@ function coverOf(entry, eager) {
 function tile({ entry, works }, i) {
   return el("div", { class: "tile", role: "option", id: "i" + i, "aria-selected": "false", title: entry.title, onclick: () => choose(i), ondblclick: () => act("/api/open") },
     coverOf(entry), el("b", {}, entry.title), el("i", {}, entry.authors.join(", ")),
-    works.length ? el("em", {}, works.map((w) => w.title).join(" · ")) : null);
+    found ? el("em", { class: works.length ? "" : "none" }, works.map((w) => w.title).join(" · ") || "\u00a0") : null);
 }
 
 const seriesText = (e) => (e.num ? `${e.series} · ${e.num}` : e.series);
@@ -233,7 +254,7 @@ function markSelected(scroll) {
   if (scroll) item.scrollIntoView({ block: "nearest" });
 }
 
-const columns = () => (state.view === "table" ? 1 : getComputedStyle($("grid")).gridTemplateColumns.split(" ").length);
+const columns = () => (state.view === "table" ? 1 : Math.max(1, Math.floor(($("grid").clientWidth + colGap) / (tileWidth + colGap))));
 
 // ---- the book
 
@@ -392,6 +413,9 @@ function wire() {
     });
   $("side-filter").addEventListener("input", drawNames);
   window.addEventListener("focus", refreshLibraries);
+  new ResizeObserver(() => {
+    if (columns() !== drawnColumns) drawList();
+  }).observe($("main"));
   document.addEventListener("keydown", onKey);
 }
 

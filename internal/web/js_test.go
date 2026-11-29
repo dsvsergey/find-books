@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"io/fs"
 	"os/exec"
 	"regexp"
@@ -26,7 +27,7 @@ func TestStaticHasNoUnsafeDOM(t *testing.T) {
 			return err
 		}
 		b, err := staticFiles.ReadFile(p)
-		for _, m := range unsafe.FindAll(b, -1) {
+		for _, m := range unsafe.FindAll(bytes.ReplaceAll(b, []byte(`xmlns="http://www.w3.org/2000/svg"`), nil), -1) {
 			t.Errorf("%s: %q", p, m)
 		}
 		return err
